@@ -84,38 +84,38 @@ export function ContextMenu({ menu, isTrashMode, onClose, onAction }: ContextMen
     dividerBefore?: boolean;
   }> = isTrashMode
     ? [
-        { id: 'restore', label: 'Восстановить', icon: RotateCcw },
-        { id: 'delete-forever', label: 'Удалить навсегда', icon: Trash2, danger: true, dividerBefore: true },
+        { id: 'restore', label: 'Restore', icon: RotateCcw },
+        { id: 'delete-forever', label: 'Delete forever', icon: Trash2, danger: true, dividerBefore: true },
       ]
     : isFolder
     ? [
-        { id: 'open', label: 'Открыть', icon: ExternalLink },
-        { id: 'open-split', label: 'Открыть в новой области', icon: Columns2 },
-        { id: 'copy', label: 'Копировать', icon: Copy, dividerBefore: true },
-        { id: 'move', label: 'Переместить', icon: FolderInput },
-        { id: 'rename', label: 'Переименовать', icon: Pencil },
-        { id: 'share', label: 'Поделиться', icon: Share2, dividerBefore: true },
+        { id: 'open', label: 'Open', icon: ExternalLink },
+        { id: 'open-split', label: 'Open in split pane', icon: Columns2 },
+        { id: 'copy', label: 'Copy', icon: Copy, dividerBefore: true },
+        { id: 'move', label: 'Move', icon: FolderInput },
+        { id: 'rename', label: 'Rename', icon: Pencil },
+        { id: 'share', label: 'Share', icon: Share2, dividerBefore: true },
         {
           id: 'favorite',
-          label: item.isFavorite ? 'Убрать из избранного' : 'В избранное',
+          label: item.isFavorite ? 'Remove from Favorites' : 'Add to Favorites',
           icon: Star,
         },
-        { id: 'delete', label: 'Удалить в корзину', icon: Trash2, danger: true, dividerBefore: true },
+        { id: 'delete', label: 'Move to Trash', icon: Trash2, danger: true, dividerBefore: true },
       ]
     : [
-        { id: 'open', label: 'Открыть / Предпросмотр', icon: ExternalLink },
-        { id: 'download', label: 'Скачать', icon: Download },
-        { id: 'copy', label: 'Копировать', icon: Copy, dividerBefore: true },
-        { id: 'move', label: 'Переместить', icon: FolderInput },
-        { id: 'rename', label: 'Переименовать', icon: Pencil },
-        { id: 'share', label: 'Поделиться', icon: Share2, dividerBefore: true },
+        { id: 'open', label: 'Open / Preview', icon: ExternalLink },
+        { id: 'download', label: 'Download', icon: Download },
+        { id: 'copy', label: 'Copy', icon: Copy, dividerBefore: true },
+        { id: 'move', label: 'Move', icon: FolderInput },
+        { id: 'rename', label: 'Rename', icon: Pencil },
+        { id: 'share', label: 'Share', icon: Share2, dividerBefore: true },
         {
           id: 'favorite',
-          label: item.isFavorite ? 'Убрать из избранного' : 'В избранное',
+          label: item.isFavorite ? 'Remove from Favorites' : 'Add to Favorites',
           icon: Star,
         },
-        { id: 'info', label: 'Информация', icon: Info },
-        { id: 'delete', label: 'Удалить в корзину', icon: Trash2, danger: true, dividerBefore: true },
+        { id: 'info', label: 'Properties', icon: Info },
+        { id: 'delete', label: 'Move to Trash', icon: Trash2, danger: true, dividerBefore: true },
       ];
 
   const renderRows = (isMobile: boolean) =>

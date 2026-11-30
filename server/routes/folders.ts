@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { DEFAULT_WORKSPACE_ID } from '../config/constants.ts';
+import { broadcastRealtimeEvent } from '../realtime/wsHub.ts';
 import * as fileService from '../services/fileExplorerService.ts';
 import type { ConflictMode, SortDirection, SortField } from '../services/fileExplorerService.ts';
 
@@ -48,6 +49,12 @@ router.post('/', async (req, res, next) => {
       parentId ?? null,
       conflictMode || 'ask'
     );
+    broadcastRealtimeEvent({
+      type: 'folder:created',
+      workspaceId: DEFAULT_WORKSPACE_ID,
+      folderIds: [parentId ?? null, folder.id],
+      itemId: folder.id,
+    });
     res.status(201).json(folder);
   } catch (err) {
     next(err);
@@ -58,6 +65,12 @@ router.patch('/:id', async (req, res, next) => {
   try {
     const { name } = req.body as { name: string };
     const updated = await fileService.renameFolder(DEFAULT_WORKSPACE_ID, req.params.id, name);
+    broadcastRealtimeEvent({
+      type: 'folder:updated',
+      workspaceId: DEFAULT_WORKSPACE_ID,
+      folderIds: [updated.parentId, updated.id],
+      itemId: updated.id,
+    });
     res.json(updated);
   } catch (err) {
     next(err);
@@ -76,6 +89,12 @@ router.post('/:id/copy', async (req, res, next) => {
       targetParentId ?? null,
       conflictMode || 'rename'
     );
+    broadcastRealtimeEvent({
+      type: 'folder:created',
+      workspaceId: DEFAULT_WORKSPACE_ID,
+      folderIds: [targetParentId ?? null, copied.id],
+      itemId: copied.id,
+    });
     res.status(201).json(copied);
   } catch (err) {
     next(err);
@@ -94,6 +113,12 @@ router.post('/:id/move', async (req, res, next) => {
       targetParentId ?? null,
       conflictMode || 'ask'
     );
+    broadcastRealtimeEvent({
+      type: 'folder:updated',
+      workspaceId: DEFAULT_WORKSPACE_ID,
+      folderIds: [targetParentId ?? null, moved.id],
+      itemId: moved.id,
+    });
     res.json(moved);
   } catch (err) {
     next(err);
@@ -103,6 +128,11 @@ router.post('/:id/move', async (req, res, next) => {
 router.delete('/:id', async (req, res, next) => {
   try {
     await fileService.softDeleteFolder(DEFAULT_WORKSPACE_ID, req.params.id);
+    broadcastRealtimeEvent({
+      type: 'folder:deleted',
+      workspaceId: DEFAULT_WORKSPACE_ID,
+      itemId: req.params.id,
+    });
     res.json({ success: true });
   } catch (err) {
     next(err);

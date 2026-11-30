@@ -189,8 +189,12 @@ function DraggableExplorerItem({
             : 'bg-gradient-to-br from-[#0B141C]/95 via-[#0F1C26]/95 to-[#122431]/90 border-white/[0.08] hover:border-cyan-400/30 hover:from-[#0E1A24] hover:to-[#162C3B]'
         }`}
       >
-        {/* Top bar with 150% larger checkbox & menu button on phone/tablet */}
-        <div className="flex items-center justify-between gap-1">
+        {/* Top bar with checkbox on phone/tablet and status badges (desktop hides empty bar when no badges) */}
+        <div
+          className={`flex items-center justify-between lg:justify-end gap-1 ${
+            !item.isFavorite && !item.isShared ? 'lg:hidden' : ''
+          }`}
+        >
           {!readOnly ? (
             <button
               type="button"
@@ -199,40 +203,25 @@ function DraggableExplorerItem({
                 onToggleSelectCheckbox(item, e);
               }}
               onPointerDown={(e) => e.stopPropagation()}
-              className={`w-9 h-9 lg:w-6 lg:h-6 rounded-xl lg:rounded-md border flex items-center justify-center transition-all ${
+              className={`w-9 h-9 rounded-xl border flex lg:hidden items-center justify-center transition-all ${
                 isSelected
                   ? 'bg-gradient-to-br from-[#080C10] via-[#0F2432] to-[#143D4D] border-cyan-400 text-cyan-200 opacity-100'
-                  : 'border-cyan-400/25 bg-gradient-to-br from-[#080B0F]/70 to-[#101C26]/70 text-transparent opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100'
+                  : 'border-cyan-400/25 bg-gradient-to-br from-[#080B0F]/70 to-[#101C26]/70 text-transparent opacity-100'
               }`}
-              aria-label={`Выбрать ${item.name}`}
+              aria-label={`Select ${item.name}`}
             >
-              <Check className="w-5 h-5 lg:w-3.5 lg:h-3.5" />
+              <Check className="w-5 h-5" />
             </button>
           ) : (
-            <span />
+            <span className="lg:hidden" />
           )}
 
-          <div className="flex items-center gap-1.5">
-            {item.isFavorite && <Star className="w-4 h-4 lg:w-3.5 lg:h-3.5 text-amber-400 fill-amber-400" />}
-            {item.isShared && <Link2 className="w-4 h-4 lg:w-3.5 lg:h-3.5 text-cyan-400" />}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                const rect = e.currentTarget.getBoundingClientRect();
-                onItemContextMenu(
-                  item,
-                  { x: rect.right, y: rect.bottom },
-                  window.innerWidth < 1024
-                );
-              }}
-              onPointerDown={(e) => e.stopPropagation()}
-              className="min-w-[44px] min-h-[44px] lg:min-w-[28px] lg:min-h-[28px] rounded-xl lg:rounded-md flex items-center justify-center text-slate-300 hover:text-white bg-gradient-to-br from-[#080C11]/60 to-[#101D28]/60 hover:from-[#0E161E] hover:to-[#172B3A] border border-transparent hover:border-cyan-400/20 transition-all"
-              aria-label={`Действия для ${item.name}`}
-            >
-              <MoreVertical className="w-5 h-5 lg:w-4 lg:h-4" />
-            </button>
-          </div>
+          {(item.isFavorite || item.isShared) && (
+            <div className="flex items-center gap-1.5">
+              {item.isFavorite && <Star className="w-4 h-4 lg:w-3.5 lg:h-3.5 text-amber-400 fill-amber-400" />}
+              {item.isShared && <Link2 className="w-4 h-4 lg:w-3.5 lg:h-3.5 text-cyan-400" />}
+            </div>
+          )}
         </div>
 
         {/* Icon / Thumbnail Preview */}
@@ -246,7 +235,7 @@ function DraggableExplorerItem({
             {item.name}
           </p>
           <p className="text-xs lg:text-[11px] text-slate-400 mt-0.5 truncate font-mono tabular-nums">
-            {isFolder ? 'Папка' : formatBytes((item as FileItem).size)}
+            {isFolder ? 'Folder' : formatBytes((item as FileItem).size)}
           </p>
         </div>
       </div>
@@ -271,7 +260,7 @@ function DraggableExplorerItem({
       onDragOver={handleDragOverExternal}
       onDragLeave={() => setExtDragOver(false)}
       onDrop={handleDropExternal}
-      className={`group grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[auto_minmax(0,1fr)_140px_100px_130px_56px] lg:grid-cols-[auto_minmax(0,1fr)_140px_100px_130px_44px] items-center gap-3 px-3 sm:px-4 min-h-[68px] lg:min-h-[42px] border-b border-cyan-400/10 select-none-touch cursor-pointer transition-colors ${
+      className={`group grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[auto_minmax(0,1fr)_140px_100px_130px_56px] lg:grid-cols-[minmax(0,1fr)_140px_100px_130px_44px] items-center gap-3 px-3 sm:px-4 min-h-[68px] lg:min-h-[42px] border-b border-cyan-400/10 select-none-touch cursor-pointer transition-colors ${
         isHighlightedDrop
           ? 'bg-gradient-to-r from-teal-500/20 to-blue-500/20 ring-1 ring-inset ring-cyan-400'
           : isSelected
@@ -279,7 +268,7 @@ function DraggableExplorerItem({
           : 'hover:bg-white/[0.04]'
       }`}
     >
-      {/* Checkbox (150% larger on phone & tablet) */}
+      {/* Checkbox (150% larger on phone & tablet, hidden on desktop) */}
       {!readOnly ? (
         <button
           type="button"
@@ -288,17 +277,17 @@ function DraggableExplorerItem({
             onToggleSelectCheckbox(item, e);
           }}
           onPointerDown={(e) => e.stopPropagation()}
-          className={`w-9 h-9 lg:w-5 lg:h-5 rounded-xl lg:rounded border flex items-center justify-center transition-all shrink-0 ${
+          className={`w-9 h-9 rounded-xl border flex lg:hidden items-center justify-center transition-all shrink-0 ${
             isSelected
               ? 'bg-gradient-to-br from-[#080C10] via-[#0F2432] to-[#143D4D] border-cyan-400 text-cyan-200'
-              : 'bg-gradient-to-br from-[#080B0F]/60 to-[#101C26]/60 border-cyan-400/25 text-transparent group-hover:border-cyan-400/50'
+              : 'bg-gradient-to-br from-[#080B0F]/60 to-[#101C26]/60 border-cyan-400/25 text-transparent'
           }`}
-          aria-label={`Выбрать ${item.name}`}
+          aria-label={`Select ${item.name}`}
         >
-          <Check className="w-5 h-5 lg:w-3.5 lg:h-3.5" />
+          <Check className="w-5 h-5" />
         </button>
       ) : (
-        <span className="w-2" />
+        <span className="w-2 lg:hidden" />
       )}
 
       {/* Name + Icon + Badges */}
@@ -360,7 +349,7 @@ function DraggableExplorerItem({
           }}
           onPointerDown={(e) => e.stopPropagation()}
           className="min-w-[52px] min-h-[52px] lg:min-w-[32px] lg:min-h-[32px] rounded-xl lg:rounded-lg flex items-center justify-center text-slate-300 hover:text-white bg-gradient-to-br from-[#080C11]/50 to-[#101D28]/50 hover:from-[#0E161E] hover:to-[#172B3A] border border-transparent hover:border-cyan-400/20 transition-all"
-          aria-label={`Меню для ${item.name}`}
+          aria-label={`Menu for ${item.name}`}
         >
           <MoreVertical className="w-6 h-6 lg:w-4 lg:h-4" />
         </button>
@@ -447,7 +436,7 @@ export function ExplorerItemsView({
           onClick={onRetry}
           className="min-h-[52px] lg:min-h-[40px] px-6 lg:px-4 py-2 rounded-xl lg:rounded-lg bg-gradient-to-br from-[#080B0F] via-[#101C25] to-[#132C37] hover:from-[#0E141B] hover:to-[#183846] border border-cyan-400/25 text-sm lg:text-xs font-medium text-slate-100 transition-all"
         >
-          Повторить
+          Retry
         </button>
       </div>
     );
@@ -467,7 +456,7 @@ export function ExplorerItemsView({
       {externalOverlay && (
         <div className="absolute inset-3 z-30 rounded-2xl border-2 border-dashed border-cyan-400 bg-gradient-to-br from-teal-500/15 to-blue-500/15 backdrop-blur-xs flex flex-col items-center justify-center gap-2 pointer-events-none">
           <UploadCloud className="w-10 h-10 text-cyan-300" />
-          <p className="text-sm font-medium text-cyan-100">Отпустите файлы для загрузки в текущую папку</p>
+          <p className="text-sm font-medium text-cyan-100">Drop files to upload to the current folder</p>
         </div>
       )}
 
@@ -482,19 +471,19 @@ export function ExplorerItemsView({
           </div>
           <h3 className="text-base lg:text-sm font-semibold text-slate-200">
             {isTrashMode
-              ? 'Корзина пуста'
+              ? 'Trash is empty'
               : section === 'favorites'
-              ? 'В избранном пока пусто'
+              ? 'No favorites yet'
               : section === 'recent'
-              ? 'Недавних файлов пока нет'
-              : 'Эта папка пуста'}
+              ? 'No recent files yet'
+              : 'This folder is empty'}
           </h3>
           <p className="text-sm lg:text-xs text-slate-400 mt-1.5 max-w-xs">
             {isTrashMode
-              ? 'Удалённые файлы и папки можно будет восстановить отсюда.'
+              ? 'Deleted files and folders can be restored from here.'
               : readOnly
-              ? 'В этом каталоге пока нет опубликованных объектов.'
-              : 'Перетащите файлы с компьютера или воспользуйтесь кнопками ниже.'}
+              ? 'There are no published items in this folder yet.'
+              : 'Drag and drop files here or use the buttons below.'}
           </p>
           {!isTrashMode && !readOnly && section === 'my-files' && (
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
@@ -504,7 +493,7 @@ export function ExplorerItemsView({
                   onClick={onCreateFolderClick}
                   className="min-h-[54px] lg:min-h-[40px] px-6 lg:px-4 py-2.5 lg:py-2 rounded-xl lg:rounded-lg bg-gradient-to-br from-[#090B0E] via-[#1E2126] to-[#4A3B14]/90 hover:from-[#101318] hover:via-[#272B32] hover:to-[#5E4B19] border border-amber-400/30 text-sm lg:text-xs font-medium text-amber-100 transition-all"
                 >
-                  Создать папку
+                  Create folder
                 </button>
               )}
               {onUploadClick && (
@@ -513,7 +502,7 @@ export function ExplorerItemsView({
                   onClick={onUploadClick}
                   className="min-h-[54px] lg:min-h-[40px] px-6 lg:px-4 py-2.5 lg:py-2 rounded-xl lg:rounded-lg bg-gradient-to-br from-[#080B0F] via-[#0F1B24] to-[#13313B] hover:from-[#0E1319] hover:via-[#142430] hover:to-[#183F4B] border border-cyan-400/30 text-sm lg:text-xs font-medium text-cyan-100 shadow-lg shadow-cyan-950/40 transition-all"
                 >
-                  Загрузить файлы
+                  Upload files
                 </button>
               )}
             </div>
@@ -521,12 +510,12 @@ export function ExplorerItemsView({
         </div>
       ) : viewMode === 'list' ? (
         <div>
-          <div className="hidden md:grid grid-cols-[auto_minmax(0,1fr)_140px_100px_130px_56px] lg:grid-cols-[auto_minmax(0,1fr)_140px_100px_130px_44px] items-center gap-3 px-4 h-10 lg:h-9 border-b border-cyan-400/12 bg-[#0D1821]/80 text-xs lg:text-[11px] font-medium text-slate-400 sticky top-0 z-10 backdrop-blur-xs">
-            <span className="w-9 lg:w-5" />
-            <span>Имя</span>
-            <span>Тип</span>
-            <span className="text-right">Размер</span>
-            <span className="text-right">Изменён</span>
+          <div className="hidden md:grid grid-cols-[auto_minmax(0,1fr)_140px_100px_130px_56px] lg:grid-cols-[minmax(0,1fr)_140px_100px_130px_44px] items-center gap-3 px-4 h-10 lg:h-9 border-b border-cyan-400/12 bg-[#0D1821]/80 text-xs lg:text-[11px] font-medium text-slate-400 sticky top-0 z-10 backdrop-blur-xs">
+            <span className="w-9 lg:hidden" />
+            <span>Name</span>
+            <span>Type</span>
+            <span className="text-right">Size</span>
+            <span className="text-right">Modified</span>
             <span />
           </div>
           <div>
@@ -584,7 +573,7 @@ export function ExplorerItemsView({
             onClick={onLoadMore}
             className="min-h-[52px] lg:min-h-[40px] px-6 lg:px-5 py-2.5 lg:py-2 rounded-xl lg:rounded-lg bg-gradient-to-br from-[#080B0F] via-[#101C25] to-[#132C37] hover:from-[#0E141B] hover:to-[#183846] border border-cyan-400/20 text-sm lg:text-xs font-medium text-slate-200 transition-all"
           >
-            Показать ещё
+            Load more
           </button>
         </div>
       )}

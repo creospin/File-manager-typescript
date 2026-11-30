@@ -48,7 +48,12 @@ import type {
   UploadTask,
   ViewMode,
 } from './types/explorer';
-import { registerAndroidBackHandler, triggerFileDownload } from './utils/capacitorBridge';
+import { useRealtimeSync } from './hooks/useRealtimeSync';
+import {
+  generateClientId,
+  registerAndroidBackHandler,
+  triggerFileDownload,
+} from './utils/capacitorBridge';
 import { isFolderDescendantInTree } from './utils/formatters';
 
 interface HistoryEntry {
@@ -75,7 +80,7 @@ export default function App() {
   const [historyIndex, setHistoryIndex] = useState(0);
 
   // View & Sort
-  const [viewMode, setViewMode] = useState<ViewMode>('list');
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [sortBy, setSortBy] = useState<SortField>('name');
   const [sortDir, setSortDir] = useState<SortDirection>('asc');
   const [searchQuery, setSearchQuery] = useState('');
@@ -107,7 +112,7 @@ export default function App() {
 
   // Data
   const [breadcrumbs, setBreadcrumbs] = useState<BreadcrumbItem[]>([
-    { id: null, name: 'Мои файлы' },
+    { id: null, name: 'My Files' },
   ]);
   const [folders, setFolders] = useState<FolderItem[]>([]);
   const [files, setFiles] = useState<FileItem[]>([]);
@@ -151,7 +156,7 @@ export default function App() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const notify = useCallback((type: 'success' | 'error' | 'info', text: string) => {
-    const id = crypto.randomUUID();
+    const id = generateClientId();
     setToasts((prev) => [...prev, { id, type, text }]);
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -178,10 +183,12 @@ export default function App() {
   }, []);
 
   const loadView = useCallback(
-    async (pageNum = 1, append = false) => {
+    async (pageNum = 1, append = false, silent = false) => {
       if (publicShareToken) return;
-      setLoading(true);
-      setError(null);
+      if (!silent) {
+        setLoading(true);
+        setError(null);
+      }
       try {
         const trimmedSearch = searchQuery.trim();
         if (trimmedSearch) {
@@ -189,7 +196,7 @@ export default function App() {
           setFolders(res.folders);
           setFiles(res.files);
           setHasMore(false);
-          setBreadcrumbs([{ id: null, name: 'Мои файлы' }]);
+          setBreadcrumbs([{ id: null, name: 'My Files' }]);
           return;
         }
 
@@ -228,9 +235,17 @@ export default function App() {
           setHasMore(false);
         }
       } catch (err) {
-        setError((err as Error).message || 'Не удалось загрузить данные');
+        if (silent && err instanceof api.ApiError && err.status === 404 && currentFolderId) {
+          setCurrentFolderId(null);
+          return;
+        }
+        if (!silent) {
+          setError((err as Error).message || 'Failed to load data');
+        }
       } finally {
-        setLoading(false);
+        if (!silent) {
+          setLoading(false);
+        }
       }
     },
     [publicShareToken, searchQuery, section, currentFolderId, sortBy, sortDir]
@@ -251,8 +266,13 @@ export default function App() {
 
   const triggerReload = useCallback(() => {
     setRefreshSignal((s) => s + 1);
-    loadView(1, false);
+    loadView(1, false, true);
   }, [loadView]);
+
+  useRealtimeSync({
+    enabled: !publicShareToken,
+    onUpdate: triggerReload,
+  });
 
   const navigateTo = useCallback(
     (nextSection: SidebarSection, nextFolderId: string | null) => {
@@ -392,7 +412,7 @@ export default function App() {
             });
           });
         } else {
-          const msg = (err as Error).message || 'Ошибка загрузки';
+          const msg = (err as Error).message || 'Upload error';
           setUploadTasks((prev) =>
             prev.map((t) => (t.id === taskId ? { ...t, status: 'error', error: msg } : t))
           );
@@ -407,9 +427,9 @@ export default function App() {
     async (incomingFiles: File[], targetFolderId?: string | null) => {
       const destId = targetFolderId !== undefined ? targetFolderId : currentFolderId;
       const newTasks: UploadTask[] = incomingFiles.map((file) => ({
-        id: crypto.randomUUID(),
+        id: generateClientId(),
         file,
-        fileName: file.name,
+        fileName: file.name || 'File',
         parentId: destId,
         progress: 0,
         status: 'queued',
@@ -422,6 +442,17 @@ export default function App() {
     },
     [currentFolderId, uploadSingleFile]
   );
+
+  const openFilePicker = useCallback(() => {
+    const input = fileInputRef.current;
+    if (!input) return;
+    try {
+      input.value = '';
+    } catch {
+      // Ignore readonly value reset errors on older WebViews
+    }
+    input.click();
+  }, []);
 
   // Selection logic (single, Ctrl+Click, Shift+Click range)
   const handleItemClick = (item: ExplorerItem, e: React.MouseEvent) => {
@@ -496,7 +527,7 @@ export default function App() {
     const key = makeItemKey(item);
     const keys = selectedKeys.has(key) && selectedKeys.size > 1 ? new Set(selectedKeys) : new Set([key]);
     setDraggedKeys(keys);
-    setActiveDragLabel(keys.size > 1 ? `Объектов: ${keys.size}` : item.name);
+    setActiveDragLabel(keys.size > 1 ? `Items: ${keys.size}` : item.name);
   };
 
   const handleDragEnd = async (event: DragEndEvent) => {
@@ -515,7 +546,7 @@ export default function App() {
       if (k.startsWith('folder:')) {
         const id = k.slice('folder:'.length);
         if (id === targetFolderId || isFolderDescendantInTree(tree, id, targetFolderId)) {
-          notify('error', 'Нельзя переместить папку внутрь самой себя или её подпапок');
+          notify('error', 'Cannot move a folder into itself or its subfolders');
           return;
         }
         folderIds.push(id);
@@ -536,10 +567,10 @@ export default function App() {
       }
       setSelectedKeys(new Set());
       triggerReload();
-      notify('success', 'Перемещение выполнено');
+      notify('success', 'Moved successfully');
     } catch (err) {
       if (err instanceof api.ApiError && err.status === 409) {
-        const conflictName = (err.details?.conflictName as string) || 'Объект';
+        const conflictName = (err.details?.conflictName as string) || 'Item';
         const conflictType = (err.details?.existingType as 'folder' | 'file') || 'file';
         setConflictState({
           actionType: 'move',
@@ -550,7 +581,7 @@ export default function App() {
             await api.bulkMove(folderIds, fileIds, targetFolderId, mode);
             setSelectedKeys(new Set());
             triggerReload();
-            notify('success', 'Перемещение выполнено');
+            notify('success', 'Moved successfully');
           },
         });
       } else {
@@ -594,7 +625,7 @@ export default function App() {
         case 'favorite': {
           const res = await api.toggleFavorite(item.itemType, item.id);
           triggerReload();
-          notify('success', res.isFavorite ? 'Добавлено в избранное' : 'Убрано из избранного');
+          notify('success', res.isFavorite ? 'Added to Favorites' : 'Removed from Favorites');
           break;
         }
         case 'info':
@@ -609,22 +640,22 @@ export default function App() {
             return next;
           });
           triggerReload();
-          notify('info', `Перемещено в корзину: ${item.name}`);
+          notify('info', `Moved to Trash: ${item.name}`);
           break;
         case 'restore':
           await api.restoreFromTrash(item.id, item.itemType);
           triggerReload();
-          notify('success', `Восстановлено: ${item.name}`);
+          notify('success', `Restored: ${item.name}`);
           break;
         case 'delete-forever':
           setConfirmState({
-            title: 'Удалить навсегда?',
-            message: `Объект «${item.name}» будет удалён без возможности восстановления.`,
-            confirmLabel: 'Удалить навсегда',
+            title: 'Delete permanently?',
+            message: `"${item.name}" will be permanently deleted and cannot be recovered.`,
+            confirmLabel: 'Delete forever',
             onConfirm: async () => {
               await api.deletePermanently(item.id, item.itemType);
               triggerReload();
-              notify('info', 'Удалено безвозвратно');
+              notify('info', 'Permanently deleted');
             },
           });
           break;
@@ -653,16 +684,16 @@ export default function App() {
   const handleBulkDelete = async () => {
     if (section === 'trash') {
       setConfirmState({
-        title: 'Удалить выбранное навсегда?',
-        message: `Выбрано объектов: ${selectedItems.length}. Они будут удалены с диска безвозвратно.`,
-        confirmLabel: 'Удалить навсегда',
+        title: 'Delete selected items permanently?',
+        message: `Selected items: ${selectedItems.length}. They will be permanently deleted from disk.`,
+        confirmLabel: 'Delete forever',
         onConfirm: async () => {
           for (const item of selectedItems) {
             await api.deletePermanently(item.id, item.itemType);
           }
           setSelectedKeys(new Set());
           triggerReload();
-          notify('info', 'Выбранные объекты удалены навсегда');
+          notify('info', 'Selected items permanently deleted');
         },
       });
       return;
@@ -674,7 +705,7 @@ export default function App() {
       await api.bulkDelete(fIds, flIds);
       setSelectedKeys(new Set());
       triggerReload();
-      notify('info', `Перемещено в корзину: ${selectedItems.length}`);
+      notify('info', `Moved to Trash: ${selectedItems.length}`);
     } catch (err) {
       notify('error', (err as Error).message);
     }
@@ -721,11 +752,11 @@ export default function App() {
   }
 
   const sectionTitles: Record<SidebarSection, string> = {
-    'my-files': 'Мои файлы',
-    shared: 'Общие файлы',
-    recent: 'Недавние',
-    favorites: 'Избранное',
-    trash: 'Корзина',
+    'my-files': 'My Files',
+    shared: 'Shared',
+    recent: 'Recent',
+    favorites: 'Favorites',
+    trash: 'Trash',
   };
 
   return (
@@ -767,17 +798,17 @@ export default function App() {
             onSortChange={setSortBy}
             onToggleSortDir={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
             onNewFolder={() => setShowNewFolderModal(true)}
-            onUploadClick={() => fileInputRef.current?.click()}
+            onUploadClick={openFilePicker}
             hasTrashItems={folders.length + files.length > 0}
             onEmptyTrash={() =>
               setConfirmState({
-                title: 'Очистить корзину?',
-                message: 'Все файлы и папки в корзине будут удалены с сервера навсегда.',
-                confirmLabel: 'Очистить корзину',
+                title: 'Empty Trash?',
+                message: 'All files and folders in Trash will be permanently deleted from the server.',
+                confirmLabel: 'Empty Trash',
                 onConfirm: async () => {
                   await api.emptyTrash();
                   triggerReload();
-                  notify('info', 'Корзина очищена');
+                  notify('info', 'Trash emptied');
                 },
               })
             }
@@ -804,7 +835,7 @@ export default function App() {
                 onCopyLink={async (token) => {
                   const url = `${window.location.origin}/s/${token}`;
                   await navigator.clipboard.writeText(url);
-                  notify('success', 'Ссылка скопирована');
+                  notify('success', 'Link copied');
                 }}
                 onOpenPublicLink={(token) => {
                   window.history.pushState({}, '', `/s/${token}`);
@@ -813,7 +844,7 @@ export default function App() {
                 onRevokeShare={async (shareId) => {
                   await api.revokeShareLink(shareId);
                   triggerReload();
-                  notify('info', 'Доступ по ссылке отозван');
+                  notify('info', 'Share link revoked');
                 }}
               />
             ) : (
@@ -844,7 +875,7 @@ export default function App() {
                   enqueueUploads(dropped, targetFldId)
                 }
                 onCreateFolderClick={() => setShowNewFolderModal(true)}
-                onUploadClick={() => fileInputRef.current?.click()}
+                onUploadClick={openFilePicker}
               />
             )}
 
@@ -871,17 +902,32 @@ export default function App() {
         />
       </div>
 
-      {/* Hidden multi-file picker for PC and Android system file picker */}
+      {/* Off-screen multi-file picker compatible with Android WebView & mobile browsers */}
       <input
         ref={fileInputRef}
         type="file"
         multiple
-        className="hidden"
-        onChange={(e) => {
-          if (e.target.files && e.target.files.length > 0) {
-            enqueueUploads(Array.from(e.target.files));
+        tabIndex={-1}
+        aria-hidden="true"
+        className="fixed -top-[9999px] left-0 w-px h-px opacity-0 pointer-events-none"
+        onClick={(e) => {
+          try {
+            e.currentTarget.value = '';
+          } catch {
+            // Ignore
           }
-          e.target.value = '';
+        }}
+        onChange={(e) => {
+          const inputEl = e.currentTarget;
+          const selected = inputEl.files ? Array.from(inputEl.files) : [];
+          if (selected.length === 0) return;
+          void enqueueUploads(selected).finally(() => {
+            try {
+              inputEl.value = '';
+            } catch {
+              // Ignore
+            }
+          });
         }}
       />
 
@@ -928,17 +974,17 @@ export default function App() {
       {/* New Folder Modal */}
       <TextPromptModal
         isOpen={showNewFolderModal}
-        title="Новая папка"
-        label="Название папки"
+        title="New Folder"
+        label="Folder name"
         initialValue=""
-        submitLabel="Создать"
+        submitLabel="Create"
         onClose={() => setShowNewFolderModal(false)}
         onSubmit={async (name) => {
           const destParent = section === 'my-files' ? currentFolderId : null;
           try {
             await api.createFolder(name, destParent, 'ask');
             triggerReload();
-            notify('success', `Папка «${name}» создана`);
+            notify('success', `Folder "${name}" created`);
           } catch (err) {
             if (err instanceof api.ApiError && err.status === 409) {
               setConflictState({
@@ -949,7 +995,7 @@ export default function App() {
                   if (mode === 'skip') return;
                   await api.createFolder(name, destParent, mode);
                   triggerReload();
-                  notify('success', 'Папка создана');
+                  notify('success', 'Folder created');
                 },
               });
             } else {
@@ -962,10 +1008,10 @@ export default function App() {
       {/* Rename Modal */}
       <TextPromptModal
         isOpen={Boolean(renameTarget)}
-        title="Переименовать"
-        label="Новое имя"
+        title="Rename"
+        label="New name"
         initialValue={renameTarget?.name || ''}
-        submitLabel="Сохранить"
+        submitLabel="Save"
         onClose={() => setRenameTarget(null)}
         onSubmit={async (newName) => {
           if (!renameTarget) return;
@@ -976,7 +1022,7 @@ export default function App() {
               await api.renameFile(renameTarget.id, newName);
             }
             triggerReload();
-            notify('success', 'Переименовано');
+            notify('success', 'Renamed');
           } catch (err) {
             notify('error', (err as Error).message);
           }
@@ -989,8 +1035,8 @@ export default function App() {
         mode={pickerState?.mode || 'move'}
         title={
           pickerState?.mode === 'copy'
-            ? `Копировать (${pickerState.items.length})`
-            : `Переместить (${pickerState?.items.length || 0})`
+            ? `Copy (${pickerState.items.length})`
+            : `Move (${pickerState?.items.length || 0})`
         }
         tree={tree}
         excludedFolderIds={(pickerState?.items || [])
@@ -1008,10 +1054,10 @@ export default function App() {
           try {
             if (pickerState.mode === 'move') {
               await api.bulkMove(folderIds, fileIds, targetParentId, 'rename');
-              notify('success', 'Перемещение выполнено');
+              notify('success', 'Moved successfully');
             } else {
               await api.bulkCopy(folderIds, fileIds, targetParentId, 'rename');
-              notify('success', 'Копирование выполнено');
+              notify('success', 'Copied successfully');
             }
             setSelectedKeys(new Set());
             triggerReload();
@@ -1032,7 +1078,7 @@ export default function App() {
         isOpen={Boolean(confirmState)}
         title={confirmState?.title || ''}
         message={confirmState?.message || ''}
-        confirmLabel={confirmState?.confirmLabel || 'Подтвердить'}
+        confirmLabel={confirmState?.confirmLabel || 'Confirm'}
         onClose={() => setConfirmState(null)}
         onConfirm={async () => {
           if (confirmState) await confirmState.onConfirm();

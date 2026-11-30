@@ -1,6 +1,6 @@
 import { useDroppable } from '@dnd-kit/core';
 import { ChevronRight, Folder, Home, X } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as api from '../../services/api';
 import type { BreadcrumbItem, FileItem, FolderItem } from '../../types/explorer';
 import { formatBytes } from '../../utils/formatters';
@@ -20,33 +20,43 @@ export function SecondaryPane({
   onPreviewFile,
 }: SecondaryPaneProps) {
   const [folderId, setFolderId] = useState<string | null>(initialFolderId);
-  const [breadcrumbs, setBreadcrumbs] = useState<BreadcrumbItem[]>([{ id: null, name: 'Мои файлы' }]);
+  const [breadcrumbs, setBreadcrumbs] = useState<BreadcrumbItem[]>([{ id: null, name: 'My Files' }]);
   const [folders, setFolders] = useState<FolderItem[]>([]);
   const [files, setFiles] = useState<FileItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const lastFolderRef = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
     setFolderId(initialFolderId);
   }, [initialFolderId]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await api.fetchFolderContents(folderId);
-      setBreadcrumbs(data.breadcrumbs);
-      setFolders(data.folders);
-      setFiles(data.files);
-    } catch {
-      // Fallback to root if folder no longer exists
-      setFolderId(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [folderId]);
+  const load = useCallback(
+    async (silent = false) => {
+      if (!silent) {
+        setLoading(true);
+      }
+      try {
+        const data = await api.fetchFolderContents(folderId);
+        setBreadcrumbs(data.breadcrumbs);
+        setFolders(data.folders);
+        setFiles(data.files);
+      } catch {
+        // Fallback to root if folder no longer exists
+        setFolderId(null);
+      } finally {
+        if (!silent) {
+          setLoading(false);
+        }
+      }
+    },
+    [folderId]
+  );
 
   useEffect(() => {
-    load();
-  }, [load, refreshSignal]);
+    const folderChanged = lastFolderRef.current !== folderId;
+    lastFolderRef.current = folderId;
+    load(!folderChanged);
+  }, [load, folderId, refreshSignal]);
 
   const { isOver, setNodeRef } = useDroppable({
     id: `split-pane-target:${folderId || 'root'}`,
@@ -68,7 +78,7 @@ export function SecondaryPane({
             type="button"
             onClick={() => setFolderId(null)}
             className="p-1.5 rounded bg-gradient-to-br from-[#090E14] to-[#111E28] hover:from-[#101822] hover:to-[#182A38] border border-cyan-400/15 text-slate-300 shrink-0 transition-all"
-            title="В корень"
+            title="Go to root"
           >
             <Home className="w-3.5 h-3.5" />
           </button>
@@ -90,7 +100,7 @@ export function SecondaryPane({
           type="button"
           onClick={onClose}
           className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#090E14] to-[#111E28] hover:from-[#101822] hover:to-[#182A38] border border-cyan-400/15 text-slate-400 hover:text-white flex items-center justify-center shrink-0 transition-all"
-          title="Закрыть вторую область"
+          title="Close secondary pane"
         >
           <X className="w-4 h-4" />
         </button>
@@ -105,9 +115,9 @@ export function SecondaryPane({
         ) : folders.length === 0 && files.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center p-6">
             <Folder className="w-8 h-8 text-slate-600 mb-2" />
-            <p className="text-xs text-slate-400">Пустая папка</p>
+            <p className="text-xs text-slate-400">Empty folder</p>
             <p className="text-[11px] text-slate-500 mt-1">
-              Перетащите сюда файлы из основной области для переноса
+              Drag files here from the main pane to move them
             </p>
           </div>
         ) : (

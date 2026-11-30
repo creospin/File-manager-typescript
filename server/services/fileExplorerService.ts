@@ -119,16 +119,16 @@ function sortItems<T extends { name: string; updatedAt: number }>(
   return [...items].sort((a, b) => {
     let cmp = 0;
     if (sortBy === 'name') {
-      cmp = a.name.localeCompare(b.name, 'ru', { numeric: true, sensitivity: 'base' });
+      cmp = a.name.localeCompare(b.name, 'en', { numeric: true, sensitivity: 'base' });
     } else if (sortBy === 'updatedAt') {
       cmp = a.updatedAt - b.updatedAt;
     } else if (sortBy === 'size') {
       cmp = getSize(a) - getSize(b);
     } else if (sortBy === 'type') {
-      cmp = getType(a).localeCompare(getType(b), 'ru');
+      cmp = getType(a).localeCompare(getType(b), 'en');
     }
     if (cmp === 0) {
-      cmp = a.name.localeCompare(b.name, 'ru', { numeric: true, sensitivity: 'base' });
+      cmp = a.name.localeCompare(b.name, 'en', { numeric: true, sensitivity: 'base' });
     }
     return cmp * dir;
   });
@@ -156,7 +156,7 @@ async function generateUniqueFileName(workspaceId: string, parentId: string | nu
 }
 
 export async function buildBreadcrumbs(workspaceId: string, folderId: string | null): Promise<BreadcrumbItem[]> {
-  const trail: BreadcrumbItem[] = [{ id: null, name: 'Мои файлы' }];
+  const trail: BreadcrumbItem[] = [{ id: null, name: 'My Files' }];
   if (!folderId) return trail;
 
   const allFolders = await repo.listAllActiveFolders(workspaceId);
@@ -181,14 +181,14 @@ export async function getFolderDetails(workspaceId: string, folderId: string) {
   if (folderId === 'root') {
     return {
       id: null,
-      name: 'Мои файлы',
+      name: 'My Files',
       parentId: null,
-      breadcrumbs: [{ id: null, name: 'Мои файлы' }],
+      breadcrumbs: [{ id: null, name: 'My Files' }],
     };
   }
   const folder = await repo.findActiveFolderById(workspaceId, folderId);
   if (!folder) {
-    throw new AppError(404, 'NOT_FOUND', 'Папка не найдена');
+    throw new AppError(404, 'NOT_FOUND', 'Folder not found');
   }
   const breadcrumbs = await buildBreadcrumbs(workspaceId, folder.id);
   return {
@@ -214,7 +214,7 @@ export async function getFolderContents(
   if (resolvedId) {
     const found = await repo.findActiveFolderById(workspaceId, resolvedId);
     if (!found) {
-      throw new AppError(404, 'NOT_FOUND', 'Папка не найдена');
+      throw new AppError(404, 'NOT_FOUND', 'Folder not found');
     }
     currentFolder = toPublicFolder(found);
   }
@@ -265,7 +265,7 @@ export async function getFolderContents(
     sortBy,
     sortDir,
     () => 0,
-    () => 'Папка'
+    () => 'Folder'
   );
   fileDtos = sortItems(
     fileDtos,
@@ -320,7 +320,7 @@ export async function getFolderTree(workspaceId: string): Promise<FolderTreeNode
     }
   }
   const sortTree = (nodes: FolderTreeNode[]) => {
-    nodes.sort((a, b) => a.name.localeCompare(b.name, 'ru', { numeric: true, sensitivity: 'base' }));
+    nodes.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true, sensitivity: 'base' }));
     for (const n of nodes) sortTree(n.children);
   };
   sortTree(roots);
@@ -339,7 +339,7 @@ export async function createFolder(
   if (targetParentId) {
     const parent = await repo.findActiveFolderById(workspaceId, targetParentId);
     if (!parent) {
-      throw new AppError(404, 'NOT_FOUND', 'Родительская папка не найдена');
+      throw new AppError(404, 'NOT_FOUND', 'Parent folder not found');
     }
   }
 
@@ -355,7 +355,7 @@ export async function createFolder(
     } else if (conflictMode === 'replace') {
       return toPublicFolder(existing);
     } else {
-      throw new AppError(409, 'CONFLICT', `Папка «${cleanName}» уже существует`, {
+      throw new AppError(409, 'CONFLICT', `Folder "${cleanName}" already exists`, {
         conflictName: cleanName,
         existingId: existing.id,
         existingType: 'folder',
@@ -384,12 +384,12 @@ export async function renameFolder(workspaceId: string, folderId: string, rawNam
   const cleanName = sanitizeItemName(rawName);
   const existing = await repo.findActiveFolderById(workspaceId, folderId);
   if (!existing) {
-    throw new AppError(404, 'NOT_FOUND', 'Папка не найдена');
+    throw new AppError(404, 'NOT_FOUND', 'Folder not found');
   }
 
   const conflict = await repo.findActiveConflictFolder(workspaceId, existing.parentId, cleanName, folderId);
   if (conflict) {
-    throw new AppError(409, 'CONFLICT', `Папка «${cleanName}» уже существует`, {
+    throw new AppError(409, 'CONFLICT', `Folder "${cleanName}" already exists`, {
       conflictName: cleanName,
       existingId: conflict.id,
       existingType: 'folder',
@@ -430,7 +430,7 @@ export async function moveFolder(
   const resolvedTarget = targetParentId === 'root' || !targetParentId ? null : targetParentId;
   const source = await repo.findActiveFolderById(workspaceId, folderId);
   if (!source) {
-    throw new AppError(404, 'NOT_FOUND', 'Папка не найдена');
+    throw new AppError(404, 'NOT_FOUND', 'Folder not found');
   }
 
   if (source.parentId === resolvedTarget) {
@@ -440,11 +440,11 @@ export async function moveFolder(
   if (resolvedTarget) {
     const targetFolder = await repo.findActiveFolderById(workspaceId, resolvedTarget);
     if (!targetFolder) {
-      throw new AppError(404, 'NOT_FOUND', 'Целевая папка не найдена');
+      throw new AppError(404, 'NOT_FOUND', 'Target folder not found');
     }
     const cycle = await isDescendantFolder(workspaceId, resolvedTarget, folderId);
     if (cycle) {
-      throw new AppError(400, 'CYCLE_ERROR', 'Нельзя переместить папку внутрь самой себя или её подпапок');
+      throw new AppError(400, 'CYCLE_ERROR', 'Cannot move a folder into itself or its subfolders');
     }
   }
 
@@ -457,7 +457,7 @@ export async function moveFolder(
     if (conflictMode === 'rename') {
       finalName = await generateUniqueFolderName(workspaceId, resolvedTarget, source.name);
     } else {
-      throw new AppError(409, 'CONFLICT', `В целевой папке уже есть папка «${source.name}»`, {
+      throw new AppError(409, 'CONFLICT', `Target folder already contains a folder named "${source.name}"`, {
         conflictName: source.name,
         existingId: conflict.id,
         existingType: 'folder',
@@ -484,17 +484,17 @@ export async function copyFolder(
   const resolvedTarget = targetParentId === 'root' || !targetParentId ? null : targetParentId;
   const source = await repo.findActiveFolderById(workspaceId, folderId);
   if (!source) {
-    throw new AppError(404, 'NOT_FOUND', 'Исходная папка не найдена');
+    throw new AppError(404, 'NOT_FOUND', 'Source folder not found');
   }
 
   if (resolvedTarget) {
     const targetFolder = await repo.findActiveFolderById(workspaceId, resolvedTarget);
     if (!targetFolder) {
-      throw new AppError(404, 'NOT_FOUND', 'Целевая папка не найдена');
+      throw new AppError(404, 'NOT_FOUND', 'Target folder not found');
     }
     const cycle = await isDescendantFolder(workspaceId, resolvedTarget, folderId);
     if (cycle) {
-      throw new AppError(400, 'CYCLE_ERROR', 'Нельзя скопировать папку внутрь самой себя или её подпапок');
+      throw new AppError(400, 'CYCLE_ERROR', 'Cannot copy a folder into itself or its subfolders');
     }
   }
 
@@ -507,7 +507,7 @@ export async function copyFolder(
     if (conflictMode === 'rename') {
       rootCopyName = await generateUniqueFolderName(workspaceId, resolvedTarget, source.name);
     } else if (conflictMode === 'ask') {
-      throw new AppError(409, 'CONFLICT', `В целевой папке уже есть папка «${source.name}»`, {
+      throw new AppError(409, 'CONFLICT', `Target folder already contains a folder named "${source.name}"`, {
         conflictName: source.name,
         existingId: conflict.id,
         existingType: 'folder',
@@ -614,7 +614,7 @@ export async function copyFolder(
 export async function softDeleteFolder(workspaceId: string, folderId: string): Promise<void> {
   const folder = await repo.findActiveFolderById(workspaceId, folderId);
   if (!folder) {
-    throw new AppError(404, 'NOT_FOUND', 'Папка не найдена');
+    throw new AppError(404, 'NOT_FOUND', 'Folder not found');
   }
 
   const allFolders = await repo.listAllActiveFolders(workspaceId);
@@ -660,7 +660,7 @@ export async function softDeleteFolder(workspaceId: string, folderId: string): P
 export async function getFileDetails(workspaceId: string, fileId: string): Promise<PublicFileDTO & { breadcrumbs: BreadcrumbItem[] }> {
   const file = await repo.findActiveFileById(workspaceId, fileId);
   if (!file) {
-    throw new AppError(404, 'NOT_FOUND', 'Файл не найден');
+    throw new AppError(404, 'NOT_FOUND', 'File not found');
   }
   const [breadcrumbs, favRows, sharedSet] = await Promise.all([
     buildBreadcrumbs(workspaceId, file.parentId),
@@ -677,7 +677,7 @@ export async function getFileDetails(workspaceId: string, fileId: string): Promi
 export async function getInternalFileRecord(workspaceId: string, fileId: string): Promise<FileRow> {
   const file = await repo.findActiveFileById(workspaceId, fileId);
   if (!file) {
-    throw new AppError(404, 'NOT_FOUND', 'Файл не найден');
+    throw new AppError(404, 'NOT_FOUND', 'File not found');
   }
   return file;
 }
@@ -701,7 +701,7 @@ export async function uploadFile(
     const parent = await repo.findActiveFolderById(workspaceId, resolvedTarget(resolvedParentId));
     if (!parent) {
       await safeUnlinkTemp(params.tempPath);
-      throw new AppError(404, 'NOT_FOUND', 'Целевая папка не найдена');
+      throw new AppError(404, 'NOT_FOUND', 'Target folder not found');
     }
   }
 
@@ -720,7 +720,7 @@ export async function uploadFile(
       replaceExisting = existing;
     } else {
       await safeUnlinkTemp(params.tempPath);
-      throw new AppError(409, 'CONFLICT', `Файл «${cleanName}» уже существует`, {
+      throw new AppError(409, 'CONFLICT', `File "${cleanName}" already exists`, {
         conflictName: cleanName,
         existingId: existing.id,
         existingType: 'file',
@@ -737,7 +737,7 @@ export async function uploadFile(
     await moveTempToStorage(params.tempPath, storageKey);
   } catch (err) {
     await safeUnlinkTemp(params.tempPath);
-    throw new AppError(500, 'STORAGE_ERROR', 'Не удалось сохранить файл на сервере');
+    throw new AppError(500, 'STORAGE_ERROR', 'Failed to save file on server');
   }
 
   try {
@@ -795,12 +795,12 @@ export async function renameFile(workspaceId: string, fileId: string, rawName: s
   const cleanName = sanitizeItemName(rawName);
   const existing = await repo.findActiveFileById(workspaceId, fileId);
   if (!existing) {
-    throw new AppError(404, 'NOT_FOUND', 'Файл не найден');
+    throw new AppError(404, 'NOT_FOUND', 'File not found');
   }
 
   const conflict = await repo.findActiveConflictFile(workspaceId, existing.parentId, cleanName, fileId);
   if (conflict) {
-    throw new AppError(409, 'CONFLICT', `Файл «${cleanName}» уже существует`, {
+    throw new AppError(409, 'CONFLICT', `File "${cleanName}" already exists`, {
       conflictName: cleanName,
       existingId: conflict.id,
       existingType: 'file',
@@ -829,7 +829,7 @@ export async function moveFile(
   const resolvedParent = targetParentId === 'root' || !targetParentId ? null : targetParentId;
   const source = await repo.findActiveFileById(workspaceId, fileId);
   if (!source) {
-    throw new AppError(404, 'NOT_FOUND', 'Файл не найден');
+    throw new AppError(404, 'NOT_FOUND', 'File not found');
   }
 
   if (source.parentId === resolvedParent) {
@@ -839,7 +839,7 @@ export async function moveFile(
   if (resolvedParent) {
     const targetFolder = await repo.findActiveFolderById(workspaceId, resolvedParent);
     if (!targetFolder) {
-      throw new AppError(404, 'NOT_FOUND', 'Целевая папка не найдена');
+      throw new AppError(404, 'NOT_FOUND', 'Target folder not found');
     }
   }
 
@@ -856,7 +856,7 @@ export async function moveFile(
     } else if (conflictMode === 'replace') {
       replaceTarget = conflict;
     } else {
-      throw new AppError(409, 'CONFLICT', `В целевой папке уже есть файл «${source.name}»`, {
+      throw new AppError(409, 'CONFLICT', `Target folder already contains a file named "${source.name}"`, {
         conflictName: source.name,
         existingId: conflict.id,
         existingType: 'file',
@@ -893,13 +893,13 @@ export async function copyFile(
   const resolvedParent = targetParentId === 'root' || !targetParentId ? null : targetParentId;
   const source = await repo.findActiveFileById(workspaceId, fileId);
   if (!source) {
-    throw new AppError(404, 'NOT_FOUND', 'Файл не найден');
+    throw new AppError(404, 'NOT_FOUND', 'File not found');
   }
 
   if (resolvedParent) {
     const targetFolder = await repo.findActiveFolderById(workspaceId, resolvedParent);
     if (!targetFolder) {
-      throw new AppError(404, 'NOT_FOUND', 'Целевая папка не найдена');
+      throw new AppError(404, 'NOT_FOUND', 'Target folder not found');
     }
   }
 
@@ -916,7 +916,7 @@ export async function copyFile(
     } else if (conflictMode === 'replace') {
       replaceTarget = conflict;
     } else {
-      throw new AppError(409, 'CONFLICT', `В целевой папке уже есть файл «${source.name}»`, {
+      throw new AppError(409, 'CONFLICT', `Target folder already contains a file named "${source.name}"`, {
         conflictName: source.name,
         existingId: conflict.id,
         existingType: 'file',
@@ -966,7 +966,7 @@ export async function copyFile(
 export async function softDeleteFile(workspaceId: string, fileId: string): Promise<void> {
   const file = await repo.findActiveFileById(workspaceId, fileId);
   if (!file) {
-    throw new AppError(404, 'NOT_FOUND', 'Файл не найден');
+    throw new AppError(404, 'NOT_FOUND', 'File not found');
   }
   const now = Date.now();
   await db
@@ -1084,7 +1084,7 @@ export async function restoreTrashItem(workspaceId: string, id: string, resource
     return { restoredType: 'file', id: targetFile.id };
   }
 
-  throw new AppError(404, 'NOT_FOUND', 'Объект в корзине не найден');
+  throw new AppError(404, 'NOT_FOUND', 'Trash item not found');
 }
 
 export async function permanentlyDeleteTrashItem(workspaceId: string, id: string, resourceType?: 'folder' | 'file') {
@@ -1145,7 +1145,7 @@ export async function permanentlyDeleteTrashItem(workspaceId: string, id: string
     return;
   }
 
-  throw new AppError(404, 'NOT_FOUND', 'Объект в корзине не найден');
+  throw new AppError(404, 'NOT_FOUND', 'Trash item not found');
 }
 
 export async function emptyTrash(workspaceId: string): Promise<void> {
@@ -1218,10 +1218,10 @@ export async function getFavoritesView(workspaceId: string) {
 export async function toggleFavorite(workspaceId: string, resourceType: 'folder' | 'file', resourceId: string) {
   if (resourceType === 'folder') {
     const f = await repo.findActiveFolderById(workspaceId, resourceId);
-    if (!f) throw new AppError(404, 'NOT_FOUND', 'Папка не найдена');
+    if (!f) throw new AppError(404, 'NOT_FOUND', 'Folder not found');
   } else {
     const fl = await repo.findActiveFileById(workspaceId, resourceId);
-    if (!fl) throw new AppError(404, 'NOT_FOUND', 'Файл не найден');
+    if (!fl) throw new AppError(404, 'NOT_FOUND', 'File not found');
   }
 
   const existing = await db
@@ -1314,7 +1314,7 @@ export async function searchWorkspace(
     sortBy,
     sortDir,
     () => 0,
-    () => 'Папка'
+    () => 'Folder'
   );
   const fileDtos = sortItems(
     matchedFiles.map((f) => toPublicFile(f, favFileIds.has(f.id), sharedSet.has(f.id))),
@@ -1338,10 +1338,10 @@ export async function createShareLink(
 ) {
   if (params.resourceType === 'folder') {
     const f = await repo.findActiveFolderById(workspaceId, params.resourceId);
-    if (!f) throw new AppError(404, 'NOT_FOUND', 'Папка не найдена');
+    if (!f) throw new AppError(404, 'NOT_FOUND', 'Folder not found');
   } else {
     const fl = await repo.findActiveFileById(workspaceId, params.resourceId);
-    if (!fl) throw new AppError(404, 'NOT_FOUND', 'Файл не найден');
+    if (!fl) throw new AppError(404, 'NOT_FOUND', 'File not found');
   }
 
   const now = Date.now();
@@ -1402,7 +1402,7 @@ export async function listShares(workspaceId: string, resourceId?: string) {
 export async function revokeShareLink(workspaceId: string, shareId: string) {
   const existing = await repo.findShareById(workspaceId, shareId);
   if (!existing) {
-    throw new AppError(404, 'NOT_FOUND', 'Ссылка доступа не найдена');
+    throw new AppError(404, 'NOT_FOUND', 'Share link not found');
   }
   const now = Date.now();
   await db
@@ -1415,26 +1415,26 @@ export async function revokeShareLink(workspaceId: string, shareId: string) {
 export async function validatePublicShare(token: string) {
   const share = await repo.findShareByToken(token);
   if (!share) {
-    throw new AppError(404, 'SHARE_NOT_FOUND', 'Публичная ссылка не найдена');
+    throw new AppError(404, 'SHARE_NOT_FOUND', 'Public link not found');
   }
   if (share.revokedAt) {
-    throw new AppError(403, 'SHARE_REVOKED', 'Доступ по этой ссылке был отозван владельцем');
+    throw new AppError(403, 'SHARE_REVOKED', 'Access via this link was revoked by the owner');
   }
   if (share.expiresAt && share.expiresAt <= Date.now()) {
-    throw new AppError(410, 'SHARE_EXPIRED', 'Срок действия этой ссылки истёк');
+    throw new AppError(410, 'SHARE_EXPIRED', 'This link has expired');
   }
 
   if (share.resourceType === 'file') {
     const file = await repo.findActiveFileById(share.workspaceId, share.resourceId);
     if (!file) {
-      throw new AppError(404, 'SHARE_RESOURCE_MISSING', 'Файл больше не существует или удалён');
+      throw new AppError(404, 'SHARE_RESOURCE_MISSING', 'File no longer exists or was deleted');
     }
     return { share, file, folder: null };
   }
 
   const folder = await repo.findActiveFolderById(share.workspaceId, share.resourceId);
   if (!folder) {
-    throw new AppError(404, 'SHARE_RESOURCE_MISSING', 'Папка больше не существует или удалена');
+    throw new AppError(404, 'SHARE_RESOURCE_MISSING', 'Folder no longer exists or was deleted');
   }
   return { share, file: null, folder };
 }
@@ -1444,7 +1444,7 @@ async function assertFolderInSharedSubtree(workspaceId: string, targetFolderId: 
   const byId = new Map(allFolders.map((f) => [f.id, f]));
   const target = byId.get(targetFolderId);
   if (!target) {
-    throw new AppError(404, 'NOT_FOUND', 'Папка не найдена');
+    throw new AppError(404, 'NOT_FOUND', 'Folder not found');
   }
   let curr: FolderRow | undefined = target;
   const visited = new Set<string>();
@@ -1454,7 +1454,7 @@ async function assertFolderInSharedSubtree(workspaceId: string, targetFolderId: 
     visited.add(curr.id);
     curr = curr.parentId ? byId.get(curr.parentId) : undefined;
   }
-  throw new AppError(403, 'FORBIDDEN', 'Нет доступа к этому каталогу по данной ссылке');
+  throw new AppError(403, 'FORBIDDEN', 'No access to this folder via this link');
 }
 
 export async function getSharedResourceView(token: string, subFolderId?: string) {
@@ -1519,17 +1519,17 @@ export async function resolveSharedFileAccess(token: string, fileId?: string): P
   const { share, file, folder } = await validatePublicShare(token);
   if (file) {
     if (fileId && fileId !== file.id) {
-      throw new AppError(403, 'FORBIDDEN', 'Доступ запрещён');
+      throw new AppError(403, 'FORBIDDEN', 'Access denied');
     }
     return { share, file };
   }
 
   if (!fileId) {
-    throw new AppError(400, 'BAD_REQUEST', 'Не указан идентификатор файла');
+    throw new AppError(400, 'BAD_REQUEST', 'File ID is required');
   }
   const targetFile = await repo.findActiveFileById(share.workspaceId, fileId);
   if (!targetFile || !targetFile.parentId) {
-    throw new AppError(403, 'FORBIDDEN', 'Нет доступа к файлу по этой ссылке');
+    throw new AppError(403, 'FORBIDDEN', 'No access to this file via this link');
   }
   await assertFolderInSharedSubtree(share.workspaceId, targetFile.parentId, folder!.id);
   return { share, file: targetFile };
@@ -1538,10 +1538,10 @@ export async function resolveSharedFileAccess(token: string, fileId?: string): P
 export async function assertShareEditFolderAccess(token: string, targetFolderId?: string): Promise<{ share: ShareRow; folderId: string }> {
   const { share, folder } = await validatePublicShare(token);
   if (share.resourceType !== 'folder' || !folder) {
-    throw new AppError(403, 'FORBIDDEN', 'Редактирование доступно только для общих папок');
+    throw new AppError(403, 'FORBIDDEN', 'Editing is only available for shared folders');
   }
   if (share.permission !== 'edit') {
-    throw new AppError(403, 'FORBIDDEN', 'Эта ссылка разрешает только просмотр и скачивание');
+    throw new AppError(403, 'FORBIDDEN', 'This link only allows viewing and downloading');
   }
   const resolvedId = targetFolderId && targetFolderId !== folder.id
     ? (await assertFolderInSharedSubtree(share.workspaceId, targetFolderId, folder.id)).id

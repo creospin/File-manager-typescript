@@ -6,7 +6,6 @@ import {
   Folder,
   FolderOpen,
   HardDrive,
-  Link2,
   Star,
   Trash2,
   X,
@@ -73,7 +72,7 @@ function FolderTreeBranch({
           className={`w-8 h-8 lg:w-5 lg:h-5 flex items-center justify-center rounded-lg hover:bg-white/10 shrink-0 ${
             hasChildren ? 'opacity-80' : 'opacity-0 pointer-events-none'
           }`}
-          aria-label={expanded ? 'Свернуть папку' : 'Раскрыть папку'}
+          aria-label={expanded ? 'Collapse folder' : 'Expand folder'}
         >
           {expanded ? (
             <ChevronDown className="w-5 h-5 lg:w-3.5 lg:h-3.5" />
@@ -130,11 +129,10 @@ export function Sidebar({
     icon: typeof HardDrive;
     count?: number;
   }> = [
-    { id: 'my-files', label: 'Мои файлы', icon: HardDrive },
-    { id: 'shared', label: 'Общие файлы', icon: Link2 },
-    { id: 'recent', label: 'Недавние', icon: Clock },
-    { id: 'favorites', label: 'Избранное', icon: Star },
-    { id: 'trash', label: 'Корзина', icon: Trash2, count: trashCount },
+    { id: 'my-files', label: 'My Files', icon: HardDrive },
+    { id: 'recent', label: 'Recent', icon: Clock },
+    { id: 'favorites', label: 'Favorites', icon: Star },
+    { id: 'trash', label: 'Trash', icon: Trash2, count: trashCount },
   ];
 
   const content = (
@@ -153,14 +151,14 @@ export function Sidebar({
             <HardDrive className="w-5 h-5 lg:w-4 lg:h-4 text-cyan-300" />
           </div>
           <span className="text-base lg:text-sm font-semibold tracking-tight text-slate-100 whitespace-nowrap">
-            Файловый проводник
+            File Explorer
           </span>
         </button>
         <button
           type="button"
           onClick={onCloseMobile}
           className="lg:hidden min-w-[52px] min-h-[52px] flex items-center justify-center rounded-xl text-slate-300 hover:text-white bg-gradient-to-br from-[#090E14] to-[#111E28] hover:from-[#101822] hover:to-[#182A38] border border-cyan-400/15 transition-all"
-          aria-label="Закрыть меню"
+          aria-label="Close menu"
         >
           <X className="w-6 h-6" />
         </button>
@@ -218,12 +216,12 @@ export function Sidebar({
       </nav>
 
       <div className="px-4 pt-3 pb-2 border-t border-cyan-400/10 flex items-center justify-between shrink-0">
-        <span className="text-sm lg:text-xs font-medium text-slate-400">Дерево папок</span>
+        <span className="text-sm lg:text-xs font-medium text-slate-400">Folders</span>
       </div>
 
       <div className="flex-1 overflow-y-auto px-2.5 lg:px-2 pb-6 space-y-1 lg:space-y-0.5">
         {tree.length === 0 ? (
-          <p className="px-3 py-2 text-sm lg:text-xs text-slate-500">Нет вложенных папок</p>
+          <p className="px-3 py-2 text-sm lg:text-xs text-slate-500">No folders</p>
         ) : (
           tree.map((node) => (
             <FolderTreeBranch

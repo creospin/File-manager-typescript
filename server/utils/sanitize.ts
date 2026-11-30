@@ -34,7 +34,7 @@ const EXTENSION_MIME_MAP: Record<string, string> = {
 
 export function sanitizeItemName(rawName: string): string {
   if (typeof rawName !== 'string') {
-    throw new Error('Некорректное имя объекта');
+    throw new Error('Invalid item name');
   }
   // Remove control characters, null bytes, and path separators
   let cleaned = rawName
@@ -43,7 +43,7 @@ export function sanitizeItemName(rawName: string): string {
     .trim();
 
   if (!cleaned || cleaned === '.' || cleaned === '..') {
-    throw new Error('Имя не может быть пустым или содержать системные ссылки');
+    throw new Error('Name cannot be empty or contain system references');
   }
 
   // Collapse multiple spaces

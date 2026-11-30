@@ -13,8 +13,8 @@ export type FileCategory =
   | 'other';
 
 export function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return '0 Б';
-  const units = ['Б', 'КБ', 'МБ', 'ГБ', 'ТБ'];
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   const exp = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
   const val = bytes / Math.pow(1024, exp);
   return `${val < 10 && exp > 0 ? val.toFixed(1) : Math.round(val)} ${units[exp]}`;
@@ -23,9 +23,9 @@ export function formatBytes(bytes: number): string {
 export function formatDateTime(timestamp: number | null | undefined): string {
   if (!timestamp) return '—';
   const date = new Date(timestamp);
-  return new Intl.DateTimeFormat('ru-RU', {
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
     day: '2-digit',
-    month: '2-digit',
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
@@ -42,14 +42,14 @@ export function formatShortDate(timestamp: number | null | undefined): string {
     date.getFullYear() === now.getFullYear();
 
   if (isToday) {
-    return new Intl.DateTimeFormat('ru-RU', {
+    return new Intl.DateTimeFormat('en-US', {
       hour: '2-digit',
       minute: '2-digit',
     }).format(date);
   }
-  return new Intl.DateTimeFormat('ru-RU', {
-    day: '2-digit',
+  return new Intl.DateTimeFormat('en-US', {
     month: 'short',
+    day: '2-digit',
     year: date.getFullYear() !== now.getFullYear() ? 'numeric' : undefined,
   }).format(date);
 }
@@ -73,28 +73,28 @@ export function getFileCategory(item: ExplorerItem): FileCategory {
 }
 
 export function getHumanTypeLabel(item: ExplorerItem): string {
-  if (item.itemType === 'folder') return 'Папка';
+  if (item.itemType === 'folder') return 'Folder';
   const category = getFileCategory(item);
   const ext = item.extension ? item.extension.toUpperCase() : '';
   switch (category) {
     case 'image':
-      return ext ? `Изображение ${ext}` : 'Изображение';
+      return ext ? `${ext} Image` : 'Image';
     case 'video':
-      return ext ? `Видео ${ext}` : 'Видео';
+      return ext ? `${ext} Video` : 'Video';
     case 'audio':
-      return ext ? `Аудио ${ext}` : 'Аудио';
+      return ext ? `${ext} Audio` : 'Audio';
     case 'pdf':
-      return 'Документ PDF';
+      return 'PDF Document';
     case 'archive':
-      return ext ? `Архив ${ext}` : 'Архив';
+      return ext ? `${ext} Archive` : 'Archive';
     case 'spreadsheet':
-      return ext ? `Таблица ${ext}` : 'Таблица';
+      return ext ? `${ext} Spreadsheet` : 'Spreadsheet';
     case 'document':
-      return ext ? `Документ ${ext}` : 'Документ';
+      return ext ? `${ext} Document` : 'Document';
     case 'code':
-      return ext ? `Код ${ext}` : 'Исходный код';
+      return ext ? `${ext} Source` : 'Source Code';
     default:
-      return ext ? `Файл ${ext}` : 'Файл';
+      return ext ? `${ext} File` : 'File';
   }
 }
 

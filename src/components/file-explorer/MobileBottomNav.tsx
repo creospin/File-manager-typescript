@@ -8,15 +8,15 @@ interface MobileBottomNavProps {
 
 export function MobileBottomNav({ activeSection, onSelectSection }: MobileBottomNavProps) {
   const items: Array<{ id: SidebarSection; label: string; icon: typeof HardDrive }> = [
-    { id: 'my-files', label: 'Файлы', icon: HardDrive },
-    { id: 'favorites', label: 'Избранное', icon: Star },
-    { id: 'shared', label: 'Ссылки', icon: Link2 },
-    { id: 'trash', label: 'Корзина', icon: Trash2 },
+    { id: 'my-files', label: 'Files', icon: HardDrive },
+    { id: 'favorites', label: 'Favorites', icon: Star },
+    { id: 'shared', label: 'Links', icon: Link2 },
+    { id: 'trash', label: 'Trash', icon: Trash2 },
   ];
 
   return (
     <nav
-      aria-label="Навигация для телефона и планшета"
+      aria-label="Mobile and tablet navigation"
       className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#0E1922]/95 backdrop-blur-md border-t border-cyan-400/15 pb-safe"
     >
       <div className="grid grid-cols-4 h-[72px] items-center px-1 gap-1">

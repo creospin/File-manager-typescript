@@ -33,9 +33,9 @@ export function SharedLinksView({
         <div className="w-14 h-14 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center mb-3">
           <Link2 className="w-7 h-7 text-slate-500" />
         </div>
-        <h3 className="text-sm font-semibold text-slate-200">Нет общих ссылок</h3>
+        <h3 className="text-sm font-semibold text-slate-200">No shared links</h3>
         <p className="text-xs text-slate-400 mt-1 max-w-xs">
-          Нажмите правой кнопкой мыши (или удерживайте на мобильном) на любой файл или папку и выберите «Поделиться».
+          Right-click (or long-press on mobile) any file or folder and choose &ldquo;Share&rdquo;.
         </p>
       </div>
     );
@@ -64,18 +64,18 @@ export function SharedLinksView({
               </div>
               <div className="min-w-0">
                 <p className="text-base lg:text-sm font-medium text-slate-100 truncate">
-                  {share.resourceName || 'Ресурс'}
+                  {share.resourceName || 'Resource'}
                 </p>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  {share.permission === 'edit' ? 'Просмотр и загрузка' : 'Только просмотр'}
+                  {share.permission === 'edit' ? 'View & upload' : 'View only'}
                   {' · '}
                   {share.isRevoked
-                    ? 'Отозвана'
+                    ? 'Revoked'
                     : share.isExpired
-                    ? 'Истекла'
+                    ? 'Expired'
                     : share.expiresAt
-                    ? `До ${formatDateTime(share.expiresAt)}`
-                    : 'Бессрочная'}
+                    ? `Until ${formatDateTime(share.expiresAt)}`
+                    : 'Never expires'}
                   {' · '}
                   <span className="font-mono tabular-nums">{formatDateTime(share.createdAt)}</span>
                 </p>
@@ -91,7 +91,7 @@ export function SharedLinksView({
                     className="min-h-[48px] lg:min-h-[36px] px-4 lg:px-3 py-2 lg:py-1.5 rounded-xl lg:rounded-lg bg-gradient-to-br from-[#080B0F] via-[#101C25] to-[#132C37] hover:from-[#0E141B] hover:to-[#183846] border border-cyan-400/20 text-sm lg:text-xs font-medium text-slate-100 flex items-center gap-2 lg:gap-1.5 transition-all"
                   >
                     <Copy className="w-4 h-4 lg:w-3.5 lg:h-3.5 text-cyan-300" />
-                    <span>Копировать</span>
+                    <span>Copy</span>
                   </button>
                   <button
                     type="button"
@@ -99,7 +99,7 @@ export function SharedLinksView({
                     className="min-h-[48px] lg:min-h-[36px] px-4 lg:px-3 py-2 lg:py-1.5 rounded-xl lg:rounded-lg bg-gradient-to-br from-[#080B0F] via-[#101C25] to-[#132C37] hover:from-[#0E141B] hover:to-[#183846] border border-cyan-400/20 text-sm lg:text-xs font-medium text-slate-100 flex items-center gap-2 lg:gap-1.5 transition-all"
                   >
                     <ExternalLink className="w-4 h-4 lg:w-3.5 lg:h-3.5 text-cyan-300" />
-                    <span>Открыть</span>
+                    <span>Open</span>
                   </button>
                   <button
                     type="button"
@@ -107,7 +107,7 @@ export function SharedLinksView({
                     className="min-h-[48px] lg:min-h-[36px] px-4 lg:px-3 py-2 lg:py-1.5 rounded-xl lg:rounded-lg bg-gradient-to-br from-[#14161A] via-[#261B1E] to-[#5C1D24]/90 hover:from-[#1B1E23] hover:via-[#332126] hover:to-[#74242D] border border-rose-400/30 text-sm lg:text-xs font-medium text-rose-200 flex items-center gap-2 lg:gap-1.5 transition-all"
                   >
                     <ShieldOff className="w-4 h-4 lg:w-3.5 lg:h-3.5 text-rose-300" />
-                    <span>Отозвать</span>
+                    <span>Revoke</span>
                   </button>
                 </>
               )}

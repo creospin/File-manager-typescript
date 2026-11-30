@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { DEFAULT_WORKSPACE_ID } from '../config/constants.ts';
 import { uploadMiddleware } from '../middleware/upload.ts';
+import { broadcastRealtimeEvent } from '../realtime/wsHub.ts';
 import * as fileService from '../services/fileExplorerService.ts';
 import type { ConflictMode } from '../services/fileExplorerService.ts';
 import { safeUnlinkTemp } from '../storage/diskStorage.ts';
@@ -31,6 +32,12 @@ router.post('/', async (req, res, next) => {
       resourceId,
       permission,
       expiresInHours,
+    });
+    broadcastRealtimeEvent({
+      type: 'share:created',
+      workspaceId: DEFAULT_WORKSPACE_ID,
+      itemId: resourceId,
+      shareToken: share.token,
     });
     res.status(201).json(share);
   } catch (err) {
@@ -72,18 +79,26 @@ router.post('/:token/upload', uploadMiddleware.single('file'), async (req, res, 
   const uploaded = req.file;
   try {
     if (!uploaded) {
-      throw new fileService.AppError(400, 'NO_FILE', 'Файл не передан');
+      throw new fileService.AppError(400, 'NO_FILE', 'No file uploaded');
     }
     const targetFolderId = (req.body.folderId as string | undefined) || undefined;
     const { share, folderId } = await fileService.assertShareEditFolderAccess(req.params.token, targetFolderId);
     const conflictMode = ((req.body.conflictMode as string | undefined) || 'rename') as ConflictMode;
+    const customName = (req.body.fileName as string | undefined) || uploaded.originalname;
     const saved = await fileService.uploadFile(share.workspaceId, {
       tempPath: uploaded.path,
-      originalName: uploaded.originalname,
+      originalName: customName,
       mimeType: uploaded.mimetype,
       size: uploaded.size,
       parentId: folderId,
       conflictMode,
+    });
+    broadcastRealtimeEvent({
+      type: 'file:uploaded',
+      workspaceId: share.workspaceId,
+      folderIds: [folderId],
+      itemId: saved.id,
+      shareToken: req.params.token,
     });
     res.status(201).json(saved);
   } catch (err) {
@@ -97,6 +112,13 @@ router.post('/:token/folders', async (req, res, next) => {
     const { name, parentId } = req.body as { name: string; parentId?: string };
     const { share, folderId } = await fileService.assertShareEditFolderAccess(req.params.token, parentId);
     const created = await fileService.createFolder(share.workspaceId, name, folderId, 'ask');
+    broadcastRealtimeEvent({
+      type: 'folder:created',
+      workspaceId: share.workspaceId,
+      folderIds: [folderId, created.id],
+      itemId: created.id,
+      shareToken: req.params.token,
+    });
     res.status(201).json(created);
   } catch (err) {
     next(err);
@@ -106,6 +128,12 @@ router.post('/:token/folders', async (req, res, next) => {
 router.delete('/:id', async (req, res, next) => {
   try {
     const revoked = await fileService.revokeShareLink(DEFAULT_WORKSPACE_ID, req.params.id);
+    broadcastRealtimeEvent({
+      type: 'share:revoked',
+      workspaceId: DEFAULT_WORKSPACE_ID,
+      itemId: revoked.resourceId,
+      shareToken: revoked.token,
+    });
     res.json(revoked);
   } catch (err) {
     next(err);

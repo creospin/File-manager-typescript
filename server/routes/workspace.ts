@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { DEFAULT_WORKSPACE_ID } from '../config/constants.ts';
+import { broadcastRealtimeEvent } from '../realtime/wsHub.ts';
 import * as fileService from '../services/fileExplorerService.ts';
 import type { ConflictMode, SortDirection, SortField } from '../services/fileExplorerService.ts';
 
@@ -51,6 +52,11 @@ router.post('/favorites/toggle', async (req, res, next) => {
       resourceId: string;
     };
     const result = await fileService.toggleFavorite(DEFAULT_WORKSPACE_ID, resourceType, resourceId);
+    broadcastRealtimeEvent({
+      type: 'favorite:toggled',
+      workspaceId: DEFAULT_WORKSPACE_ID,
+      itemId: resourceId,
+    });
     res.json(result);
   } catch (err) {
     next(err);
@@ -77,6 +83,11 @@ router.post('/bulk/move', async (req, res, next) => {
     for (const id of fileIds) {
       await fileService.moveFile(DEFAULT_WORKSPACE_ID, id, targetParentId, conflictMode);
     }
+    broadcastRealtimeEvent({
+      type: 'bulk:moved',
+      workspaceId: DEFAULT_WORKSPACE_ID,
+      folderIds: [targetParentId ?? null, ...folderIds],
+    });
     res.json({ success: true });
   } catch (err) {
     next(err);
@@ -103,6 +114,11 @@ router.post('/bulk/copy', async (req, res, next) => {
     for (const id of fileIds) {
       await fileService.copyFile(DEFAULT_WORKSPACE_ID, id, targetParentId, conflictMode);
     }
+    broadcastRealtimeEvent({
+      type: 'bulk:copied',
+      workspaceId: DEFAULT_WORKSPACE_ID,
+      folderIds: [targetParentId ?? null],
+    });
     res.json({ success: true });
   } catch (err) {
     next(err);
@@ -122,6 +138,10 @@ router.post('/bulk/delete', async (req, res, next) => {
     for (const id of fileIds) {
       await fileService.softDeleteFile(DEFAULT_WORKSPACE_ID, id);
     }
+    broadcastRealtimeEvent({
+      type: 'bulk:deleted',
+      workspaceId: DEFAULT_WORKSPACE_ID,
+    });
     res.json({ success: true });
   } catch (err) {
     next(err);

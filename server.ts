@@ -2,9 +2,11 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import express from 'express';
 import fs from 'fs';
+import http from 'http';
 import path from 'path';
 import { initializeDatabase } from './server/db/index.ts';
 import { errorHandler } from './server/middleware/errorHandler.ts';
+import { attachWebSocketServer } from './server/realtime/wsHub.ts';
 import filesRouter from './server/routes/files.ts';
 import foldersRouter from './server/routes/folders.ts';
 import sharesRouter from './server/routes/shares.ts';
@@ -102,7 +104,10 @@ async function startServer(): Promise<void> {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const httpServer = http.createServer(app);
+  attachWebSocketServer(httpServer);
+
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Server listening on http://0.0.0.0:${PORT}`);
   });
 }

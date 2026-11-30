@@ -68,7 +68,7 @@ export function ShareDialog({ item, onClose, onNotify, onShareChanged }: ShareDi
       });
       await loadShares();
       onShareChanged();
-      onNotify('success', 'Публичная ссылка создана');
+      onNotify('success', 'Public link created');
     } catch (err) {
       onNotify('error', (err as Error).message);
     } finally {
@@ -82,9 +82,9 @@ export function ShareDialog({ item, onClose, onNotify, onShareChanged }: ShareDi
       await navigator.clipboard.writeText(url);
       setCopiedId(share.id);
       setTimeout(() => setCopiedId(null), 2000);
-      onNotify('success', 'Ссылка скопирована в буфер обмена');
+      onNotify('success', 'Link copied to clipboard');
     } catch {
-      onNotify('error', 'Не удалось скопировать ссылку');
+      onNotify('error', 'Failed to copy link');
     }
   };
 
@@ -92,11 +92,11 @@ export function ShareDialog({ item, onClose, onNotify, onShareChanged }: ShareDi
     const url = buildPublicLink(share.token);
     const result = await nativeOrWebShare({
       title: item.name,
-      text: `Открыть общий ресурс: ${item.name}`,
+      text: `Open shared resource: ${item.name}`,
       url,
     });
     if (result === 'copied') {
-      onNotify('success', 'Ссылка скопирована в буфер обмена');
+      onNotify('success', 'Link copied to clipboard');
     }
   };
 
@@ -105,7 +105,7 @@ export function ShareDialog({ item, onClose, onNotify, onShareChanged }: ShareDi
       await api.revokeShareLink(shareId);
       await loadShares();
       onShareChanged();
-      onNotify('info', 'Доступ по ссылке отозван');
+      onNotify('info', 'Share link revoked');
     } catch (err) {
       onNotify('error', (err as Error).message);
     }
@@ -116,14 +116,14 @@ export function ShareDialog({ item, onClose, onNotify, onShareChanged }: ShareDi
       <div className="w-full max-w-lg bg-teal-blue-surface border border-cyan-400/20 rounded-2xl shadow-2xl overflow-hidden">
         <div className="px-5 py-4 border-b border-cyan-400/12 flex items-center justify-between">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold text-slate-100">Настройка общего доступа</h2>
+            <h2 className="text-base font-semibold text-slate-100">Share Settings</h2>
             <p className="text-xs text-slate-400 truncate mt-0.5">{item.name}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="min-w-[46px] min-h-[46px] lg:min-w-[40px] lg:min-h-[40px] rounded-xl lg:rounded-lg text-slate-400 hover:text-white bg-gradient-to-br from-[#090E14] to-[#111E28] hover:from-[#101822] hover:to-[#182A38] border border-cyan-400/15 flex items-center justify-center transition-all"
-            aria-label="Закрыть"
+            aria-label="Close"
           >
             <X className="w-6 h-6 lg:w-5 lg:h-5" />
           </button>
@@ -134,7 +134,7 @@ export function ShareDialog({ item, onClose, onNotify, onShareChanged }: ShareDi
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-sm lg:text-xs font-medium text-slate-400 mb-1.5">
-                  Права доступа
+                  Permissions
                 </label>
                 <select
                   value={item.itemType === 'folder' ? permission : 'view'}
@@ -142,27 +142,27 @@ export function ShareDialog({ item, onClose, onNotify, onShareChanged }: ShareDi
                   onChange={(e) => setPermission(e.target.value as 'view' | 'edit')}
                   className="w-full min-h-[48px] lg:min-h-[40px] px-3 rounded-xl lg:rounded-lg bg-[#0F1A22] border border-cyan-400/20 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-400 disabled:opacity-60"
                 >
-                  <option value="view">Просмотр и скачивание</option>
+                  <option value="view">View &amp; download</option>
                   {item.itemType === 'folder' && (
-                    <option value="edit">Просмотр и загрузка файлов</option>
+                    <option value="edit">View &amp; upload files</option>
                   )}
                 </select>
               </div>
 
               <div>
                 <label className="block text-sm lg:text-xs font-medium text-slate-400 mb-1.5">
-                  Срок действия
+                  Expiration
                 </label>
                 <select
                   value={expiresHours}
                   onChange={(e) => setExpiresHours(e.target.value)}
                   className="w-full min-h-[48px] lg:min-h-[40px] px-3 rounded-xl lg:rounded-lg bg-[#0F1A22] border border-cyan-400/20 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-400"
                 >
-                  <option value="never">Без ограничения</option>
-                  <option value="1">1 час</option>
-                  <option value="24">24 часа</option>
-                  <option value="168">7 дней</option>
-                  <option value="720">30 дней</option>
+                  <option value="never">No limit</option>
+                  <option value="1">1 hour</option>
+                  <option value="24">24 hours</option>
+                  <option value="168">7 days</option>
+                  <option value="720">30 days</option>
                 </select>
               </div>
             </div>
@@ -174,17 +174,17 @@ export function ShareDialog({ item, onClose, onNotify, onShareChanged }: ShareDi
               className="w-full min-h-[52px] lg:min-h-[42px] px-4 py-2 rounded-xl lg:rounded-lg bg-gradient-to-br from-[#080C10] via-[#0F2432] to-[#143D4D] hover:from-[#0E151C] hover:via-[#143042] hover:to-[#1A4E61] border border-cyan-400/35 disabled:opacity-50 text-cyan-50 text-sm font-medium flex items-center justify-center gap-2 transition-all"
             >
               <Link2 className="w-5 h-5 lg:w-4 lg:h-4 text-cyan-300" />
-              <span>{creating ? 'Создание...' : 'Создать новую ссылку'}</span>
+              <span>{creating ? 'Creating...' : 'Create new link'}</span>
             </button>
           </div>
 
           <div className="space-y-2">
-            <h3 className="text-xs font-medium text-slate-400">Существующие ссылки</h3>
+            <h3 className="text-xs font-medium text-slate-400">Existing links</h3>
             {loading ? (
-              <p className="text-xs text-slate-500 py-3">Загрузка ссылок...</p>
+              <p className="text-xs text-slate-500 py-3">Loading links...</p>
             ) : shares.length === 0 ? (
               <p className="text-xs text-slate-500 py-3">
-                Публичных ссылок для этого объекта пока нет.
+                No public links for this item yet.
               </p>
             ) : (
               <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
@@ -209,7 +209,7 @@ export function ShareDialog({ item, onClose, onNotify, onShareChanged }: ShareDi
                                 type="button"
                                 onClick={() => handleCopy(share)}
                                 className="min-w-[46px] min-h-[46px] lg:min-w-[36px] lg:min-h-[36px] rounded-xl lg:rounded-lg text-slate-200 hover:text-white bg-gradient-to-br from-[#090E14] to-[#111E28] hover:from-[#101822] hover:to-[#182A38] border border-cyan-400/15 flex items-center justify-center transition-all"
-                                title="Копировать ссылку"
+                                title="Copy link"
                               >
                                 {copiedId === share.id ? (
                                   <Check className="w-5 h-5 lg:w-4 lg:h-4 text-emerald-400" />
@@ -221,7 +221,7 @@ export function ShareDialog({ item, onClose, onNotify, onShareChanged }: ShareDi
                                 type="button"
                                 onClick={() => handleSystemShare(share)}
                                 className="min-w-[46px] min-h-[46px] lg:min-w-[36px] lg:min-h-[36px] rounded-xl lg:rounded-lg text-slate-200 hover:text-white bg-gradient-to-br from-[#090E14] to-[#111E28] hover:from-[#101822] hover:to-[#182A38] border border-cyan-400/15 flex items-center justify-center transition-all"
-                                title="Поделиться"
+                                title="Share"
                               >
                                 <Share2 className="w-5 h-5 lg:w-4 lg:h-4" />
                               </button>
@@ -229,7 +229,7 @@ export function ShareDialog({ item, onClose, onNotify, onShareChanged }: ShareDi
                                 type="button"
                                 onClick={() => handleRevoke(share.id)}
                                 className="min-w-[46px] min-h-[46px] lg:min-w-[36px] lg:min-h-[36px] rounded-xl lg:rounded-lg text-rose-300 bg-gradient-to-br from-[#14161A] via-[#261B1E] to-[#5C1D24]/90 hover:from-[#1B1E23] hover:via-[#332126] hover:to-[#74242D] border border-rose-400/30 flex items-center justify-center transition-all"
-                                title="Отозвать доступ"
+                                title="Revoke access"
                               >
                                 <ShieldOff className="w-5 h-5 lg:w-4 lg:h-4" />
                               </button>
@@ -239,17 +239,17 @@ export function ShareDialog({ item, onClose, onNotify, onShareChanged }: ShareDi
                       </div>
                       <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
                         <span>
-                          {share.permission === 'edit' ? 'Просмотр и загрузка' : 'Только просмотр'}
+                          {share.permission === 'edit' ? 'View & upload' : 'View only'}
                         </span>
                         <span aria-hidden="true">·</span>
                         <span>
                           {share.isRevoked
-                            ? 'Отозвана'
+                            ? 'Revoked'
                             : share.isExpired
-                            ? 'Истекла'
+                            ? 'Expired'
                             : share.expiresAt
-                            ? `До ${formatDateTime(share.expiresAt)}`
-                            : 'Бессрочная'}
+                            ? `Until ${formatDateTime(share.expiresAt)}`
+                            : 'Never expires'}
                         </span>
                       </div>
                     </div>

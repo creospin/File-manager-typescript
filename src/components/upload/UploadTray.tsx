@@ -15,14 +15,14 @@ export function UploadTray({ tasks, onClearFinished }: UploadTrayProps) {
     <div className="fixed bottom-[86px] lg:bottom-5 right-4 z-40 w-[min(360px,calc(100vw-2rem))] bg-teal-blue-surface border border-cyan-400/20 rounded-2xl shadow-2xl overflow-hidden">
       <div className="px-4 py-2.5 border-b border-cyan-400/12 flex items-center justify-between">
         <span className="text-xs font-semibold text-slate-100">
-          {activeCount > 0 ? `Загрузка файлов (${activeCount})` : `Загрузки завершены (${tasks.length})`}
+          {activeCount > 0 ? `Uploading files (${activeCount})` : `Uploads completed (${tasks.length})`}
         </span>
         {activeCount === 0 && (
           <button
             type="button"
             onClick={onClearFinished}
             className="w-9 h-9 lg:w-7 lg:h-7 rounded-lg bg-gradient-to-br from-[#090E14] to-[#111E28] hover:from-[#101822] hover:to-[#182A38] border border-cyan-400/15 text-slate-400 hover:text-white flex items-center justify-center transition-all"
-            aria-label="Скрыть список загрузок"
+            aria-label="Hide upload list"
           >
             <X className="w-4 h-4" />
           </button>
@@ -41,9 +41,9 @@ export function UploadTray({ tasks, onClearFinished }: UploadTrayProps) {
                     <span>{task.progress}%</span>
                   </>
                 )}
-                {task.status === 'queued' && <span>Ожидание</span>}
+                {task.status === 'queued' && <span>Queued</span>}
                 {task.status === 'done' && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
-                {task.status === 'skipped' && <span className="text-slate-500">Пропущен</span>}
+                {task.status === 'skipped' && <span className="text-slate-500">Skipped</span>}
                 {task.status === 'error' && <AlertCircle className="w-4 h-4 text-rose-400" />}
               </span>
             </div>

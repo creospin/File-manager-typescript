@@ -15,9 +15,10 @@ import { FileIcon } from '../components/file-explorer/FileIcon';
 import { TextPromptModal } from '../components/file-explorer/ExplorerModals';
 import { FilePreviewModal } from '../components/file-preview/FilePreviewModal';
 import { UploadTray } from '../components/upload/UploadTray';
+import { useRealtimeSync } from '../hooks/useRealtimeSync';
 import * as api from '../services/api';
 import type { FileItem, PublicShareView, UploadTask, ViewMode } from '../types/explorer';
-import { triggerFileDownload } from '../utils/capacitorBridge';
+import { generateClientId, triggerFileDownload } from '../utils/capacitorBridge';
 import { formatBytes, formatShortDate, getHumanTypeLabel } from '../utils/formatters';
 
 interface PublicSharePageProps {
@@ -36,32 +37,60 @@ export function PublicSharePage({ token, onBackToApp }: PublicSharePageProps) {
   const [uploadTasks, setUploadTasks] = useState<UploadTask[]>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const loadShare = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const view = await api.fetchPublicShare(token, currentFolderId);
-      setData(view);
-    } catch (err) {
-      setError((err as Error).message || 'Не удалось открыть общую ссылку');
-    } finally {
-      setLoading(false);
-    }
-  }, [token, currentFolderId]);
+  const loadShare = useCallback(
+    async (silent = false) => {
+      if (!silent) {
+        setLoading(true);
+        setError(null);
+      }
+      try {
+        const view = await api.fetchPublicShare(token, currentFolderId);
+        setData(view);
+      } catch (err) {
+        if (!silent) {
+          setError((err as Error).message || 'Failed to open shared link');
+        }
+      } finally {
+        if (!silent) {
+          setLoading(false);
+        }
+      }
+    },
+    [token, currentFolderId]
+  );
 
   useEffect(() => {
-    loadShare();
+    loadShare(false);
   }, [loadShare]);
+
+  useRealtimeSync({
+    enabled: true,
+    shareToken: token,
+    onUpdate: () => {
+      void loadShare(true);
+    },
+  });
+
+  const openFilePicker = useCallback(() => {
+    const input = fileInputRef.current;
+    if (!input) return;
+    try {
+      input.value = '';
+    } catch {
+      // Ignore
+    }
+    input.click();
+  }, []);
 
   const handleUploadFiles = async (selectedFiles: File[]) => {
     if (!data || data.share.permission !== 'edit') return;
     const targetFolderId = currentFolderId || data.folder?.id || null;
 
     for (const file of selectedFiles) {
-      const taskId = crypto.randomUUID();
+      const taskId = generateClientId();
       setUploadTasks((prev) => [
         ...prev,
-        { id: taskId, file, fileName: file.name, parentId: targetFolderId, progress: 0, status: 'uploading' },
+        { id: taskId, file, fileName: file.name || 'File', parentId: targetFolderId, progress: 0, status: 'uploading' },
       ]);
       try {
         await api.uploadFileWithProgress({
@@ -82,13 +111,13 @@ export function PublicSharePage({ token, onBackToApp }: PublicSharePageProps) {
         );
       }
     }
-    await loadShare();
+    await loadShare(true);
   };
 
   if (loading && !data) {
     return (
       <div className="min-h-screen bg-[#0D1117] text-slate-100 flex items-center justify-center p-6">
-        <div className="text-sm text-slate-400">Загрузка общего ресурса...</div>
+        <div className="text-sm text-slate-400">Loading shared resource...</div>
       </div>
     );
   }
@@ -101,8 +130,8 @@ export function PublicSharePage({ token, onBackToApp }: PublicSharePageProps) {
             <AlertCircle className="w-6 h-6 text-rose-400" />
           </div>
           <div>
-            <h1 className="text-base font-semibold text-slate-100">Доступ невозможен</h1>
-            <p className="text-xs text-slate-400 mt-1.5">{error || 'Ссылка недействительна'}</p>
+            <h1 className="text-base font-semibold text-slate-100">Access unavailable</h1>
+            <p className="text-xs text-slate-400 mt-1.5">{error || 'Invalid link'}</p>
           </div>
           <button
             type="button"
@@ -110,7 +139,7 @@ export function PublicSharePage({ token, onBackToApp }: PublicSharePageProps) {
             className="min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-br from-[#080C10] via-[#0F2432] to-[#143D4D] hover:from-[#0E151C] hover:via-[#143042] hover:to-[#1A4E61] border border-cyan-400/35 text-xs font-medium text-cyan-50 inline-flex items-center gap-2 transition-all"
           >
             <ArrowLeft className="w-4 h-4 text-cyan-300" />
-            <span>Перейти в проводник</span>
+            <span>Go to Explorer</span>
           </button>
         </div>
       </div>
@@ -126,14 +155,14 @@ export function PublicSharePage({ token, onBackToApp }: PublicSharePageProps) {
         <header className="min-h-[64px] lg:h-14 px-4 bg-teal-blue-surface border-b border-cyan-400/15 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <HardDrive className="w-5 h-5 text-cyan-300" />
-            <span className="text-base lg:text-sm font-semibold">Общий файл</span>
+            <span className="text-base lg:text-sm font-semibold">Shared File</span>
           </div>
           <button
             type="button"
             onClick={onBackToApp}
             className="min-h-[48px] lg:min-h-[36px] px-4 lg:px-3 rounded-xl lg:rounded-lg bg-gradient-to-br from-[#080B0F] via-[#101C25] to-[#132C37] hover:from-[#0E141B] hover:to-[#183846] border border-cyan-400/20 text-sm lg:text-xs font-medium text-slate-100 transition-all"
           >
-            В проводник
+            To Explorer
           </button>
         </header>
 
@@ -158,7 +187,7 @@ export function PublicSharePage({ token, onBackToApp }: PublicSharePageProps) {
                 className="min-h-[52px] lg:min-h-[42px] px-4 rounded-xl bg-gradient-to-br from-[#080B0F] via-[#101C25] to-[#132C37] hover:from-[#0E141B] hover:to-[#183846] border border-cyan-400/20 text-sm lg:text-xs font-medium text-slate-100 flex items-center justify-center gap-2 transition-all"
               >
                 <Eye className="w-5 h-5 lg:w-4 lg:h-4 text-cyan-300" />
-                <span>Открыть</span>
+                <span>Open</span>
               </button>
               <button
                 type="button"
@@ -166,7 +195,7 @@ export function PublicSharePage({ token, onBackToApp }: PublicSharePageProps) {
                 className="min-h-[52px] lg:min-h-[42px] px-4 rounded-xl bg-gradient-to-br from-[#080C10] via-[#0F2432] to-[#143D4D] hover:from-[#0E151C] hover:via-[#143042] hover:to-[#1A4E61] border border-cyan-400/35 text-sm lg:text-xs font-medium text-cyan-50 flex items-center justify-center gap-2 transition-all"
               >
                 <Download className="w-5 h-5 lg:w-4 lg:h-4 text-cyan-300" />
-                <span>Скачать</span>
+                <span>Download</span>
               </button>
             </div>
           </div>
@@ -195,10 +224,10 @@ export function PublicSharePage({ token, onBackToApp }: PublicSharePageProps) {
             <HardDrive className="w-5 h-5 text-cyan-300 shrink-0" />
             <div className="min-w-0">
               <h1 className="text-base lg:text-sm font-semibold text-slate-100 truncate">
-                {data.folder?.name || 'Общая папка'}
+                {data.folder?.name || 'Shared Folder'}
               </h1>
               <p className="text-[11px] text-slate-400">
-                {canEdit ? 'Просмотр и загрузка файлов' : 'Только просмотр и скачивание'}
+                {canEdit ? 'View & upload files' : 'View & download only'}
               </p>
             </div>
           </div>
@@ -209,27 +238,46 @@ export function PublicSharePage({ token, onBackToApp }: PublicSharePageProps) {
                 <button
                   type="button"
                   onClick={() => setShowNewFolder(true)}
-                  className="min-h-[50px] min-w-[50px] lg:min-h-[38px] lg:min-w-0 px-3.5 lg:px-3 rounded-xl lg:rounded-lg bg-gradient-to-br from-[#090B0E] via-[#1E2126] to-[#4A3B14]/90 hover:from-[#101318] hover:via-[#272B32] hover:to-[#5E4B19] border border-amber-400/30 text-sm lg:text-xs font-medium text-amber-100 flex items-center justify-center gap-1.5 transition-all"
+                  className="min-h-[50px] min-w-[50px] lg:min-h-[38px] lg:min-w-[38px] rounded-xl lg:rounded-lg bg-gradient-to-br from-[#090B0E] via-[#1E2126] to-[#4A3B14]/90 hover:from-[#101318] hover:via-[#272B32] hover:to-[#5E4B19] border border-amber-400/30 text-amber-100 flex items-center justify-center transition-all"
+                  title="New folder"
+                  aria-label="New folder"
                 >
                   <FolderPlus className="w-5 h-5 lg:w-4 lg:h-4 text-amber-400" />
-                  <span className="hidden sm:inline">Новая папка</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="min-h-[50px] min-w-[50px] lg:min-h-[38px] lg:min-w-0 px-4 lg:px-3.5 rounded-xl lg:rounded-lg bg-gradient-to-br from-[#080B0F] via-[#0F1B24] to-[#13313B] hover:from-[#0E1319] hover:via-[#142430] hover:to-[#183F4B] border border-cyan-400/30 text-sm lg:text-xs font-medium text-cyan-100 flex items-center justify-center gap-1.5 transition-all"
+                  onClick={openFilePicker}
+                  className="min-h-[50px] min-w-[50px] lg:min-h-[38px] lg:min-w-[38px] rounded-xl lg:rounded-lg bg-gradient-to-br from-[#080B0F] via-[#0F1B24] to-[#13313B] hover:from-[#0E1319] hover:via-[#142430] hover:to-[#183F4B] border border-cyan-400/30 text-cyan-100 flex items-center justify-center transition-all"
+                  title="Upload files"
+                  aria-label="Upload files"
                 >
                   <Upload className="w-5 h-5 lg:w-4 lg:h-4 text-cyan-300" />
-                  <span className="hidden sm:inline">Загрузить</span>
                 </button>
                 <input
                   ref={fileInputRef}
                   type="file"
                   multiple
-                  className="hidden"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  className="fixed -top-[9999px] left-0 w-px h-px opacity-0 pointer-events-none"
+                  onClick={(e) => {
+                    try {
+                      e.currentTarget.value = '';
+                    } catch {
+                      // Ignore
+                    }
+                  }}
                   onChange={(e) => {
-                    if (e.target.files) handleUploadFiles(Array.from(e.target.files));
-                    e.target.value = '';
+                    const inputEl = e.currentTarget;
+                    const selected = inputEl.files ? Array.from(inputEl.files) : [];
+                    if (selected.length === 0) return;
+                    void handleUploadFiles(selected).finally(() => {
+                      try {
+                        inputEl.value = '';
+                      } catch {
+                        // Ignore
+                      }
+                    });
                   }}
                 />
               </>
@@ -240,7 +288,7 @@ export function PublicSharePage({ token, onBackToApp }: PublicSharePageProps) {
               onClick={onBackToApp}
               className="min-h-[50px] lg:min-h-[38px] px-4 lg:px-3 rounded-xl lg:rounded-lg bg-gradient-to-br from-[#080B0F] via-[#101C25] to-[#132C37] hover:from-[#0E141B] hover:to-[#183846] border border-cyan-400/20 text-sm lg:text-xs font-medium text-slate-100 transition-all"
             >
-              Проводник
+              Explorer
             </button>
           </div>
         </div>
@@ -295,7 +343,7 @@ export function PublicSharePage({ token, onBackToApp }: PublicSharePageProps) {
       <main className="flex-1 overflow-y-auto">
         {data.folders.length === 0 && data.files.length === 0 ? (
           <div className="h-72 flex flex-col items-center justify-center text-center p-6">
-            <p className="text-sm font-medium text-slate-300">Эта папка пуста</p>
+            <p className="text-sm font-medium text-slate-300">This folder is empty</p>
           </div>
         ) : viewMode === 'list' ? (
           <div>
@@ -309,7 +357,7 @@ export function PublicSharePage({ token, onBackToApp }: PublicSharePageProps) {
                   <FileIcon item={fld} size="sm" />
                   <span className="text-sm font-medium text-slate-100 truncate">{fld.name}</span>
                 </div>
-                <span className="text-xs text-slate-400 shrink-0">Папка</span>
+                <span className="text-xs text-slate-400 shrink-0">Folder</span>
               </div>
             ))}
             {data.files.map((fl) => (
@@ -336,7 +384,7 @@ export function PublicSharePage({ token, onBackToApp }: PublicSharePageProps) {
                       triggerFileDownload(api.getFileDownloadUrl(fl.id, token), fl.name);
                     }}
                     className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#090E14] to-[#111E28] hover:from-[#101822] hover:to-[#182A38] border border-cyan-400/15 flex items-center justify-center text-slate-300 transition-all"
-                    title="Скачать"
+                    title="Download"
                   >
                     <Download className="w-4 h-4" />
                   </button>
@@ -396,10 +444,10 @@ export function PublicSharePage({ token, onBackToApp }: PublicSharePageProps) {
 
       <TextPromptModal
         isOpen={showNewFolder}
-        title="Новая папка"
-        label="Название папки"
+        title="New folder"
+        label="Folder name"
         initialValue=""
-        submitLabel="Создать"
+        submitLabel="Create"
         onClose={() => setShowNewFolder(false)}
         onSubmit={async (name) => {
           await api.createSharedSubfolder(token, name, currentFolderId || data.folder?.id || null);

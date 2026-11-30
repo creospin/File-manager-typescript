@@ -83,14 +83,14 @@ export function TextPromptModal({
               onClick={onClose}
               className="min-h-[52px] lg:min-h-[40px] px-5 lg:px-4 py-2 rounded-xl lg:rounded-lg text-sm lg:text-xs font-medium text-slate-300 bg-gradient-to-br from-[#090E14] to-[#121E28] hover:from-[#101822] hover:to-[#192937] border border-cyan-400/15 transition-all"
             >
-              Отмена
+              Cancel
             </button>
             <button
               type="submit"
               disabled={!value.trim() || submitting}
               className="min-h-[52px] lg:min-h-[40px] px-5 lg:px-4 py-2 rounded-xl lg:rounded-lg text-sm lg:text-xs font-medium text-cyan-50 bg-gradient-to-br from-[#080C10] via-[#0F2432] to-[#143D4D] hover:from-[#0E151C] hover:via-[#143042] hover:to-[#1A4E61] border border-cyan-400/35 disabled:opacity-50 transition-all"
             >
-              {submitting ? 'Сохранение...' : submitLabel}
+              {submitting ? 'Saving...' : submitLabel}
             </button>
           </div>
         </div>
@@ -126,10 +126,10 @@ export function ConflictModal({ conflict, onClose }: ConflictModalProps) {
             <AlertTriangle className="w-5 h-5 text-amber-400" />
           </div>
           <div>
-            <h2 className="text-base font-semibold text-slate-100">Конфликт имён</h2>
+            <h2 className="text-base font-semibold text-slate-100">Name Conflict</h2>
             <p className="text-sm lg:text-xs text-slate-400 mt-1 leading-relaxed">
-              {conflict.itemType === 'folder' ? 'Папка' : 'Файл'} с именем{' '}
-              <span className="text-slate-200 font-medium">«{conflict.itemName}»</span> уже существует в целевой директории.
+              A {conflict.itemType === 'folder' ? 'folder' : 'file'} named{' '}
+              <span className="text-slate-200 font-medium">&ldquo;{conflict.itemName}&rdquo;</span> already exists in the destination directory.
             </p>
           </div>
         </div>
@@ -142,7 +142,7 @@ export function ConflictModal({ conflict, onClose }: ConflictModalProps) {
               onClick={() => choose('replace')}
               className="w-full min-h-[54px] lg:min-h-[42px] px-4 rounded-xl bg-gradient-to-br from-[#0F0C08] via-[#2B200D] to-[#634312] hover:from-[#17120C] hover:via-[#3A2B11] hover:to-[#7D5417] border border-amber-400/35 text-amber-100 text-sm lg:text-xs font-medium transition-all"
             >
-              Заменить существующий файл
+              Replace existing file
             </button>
           )}
           <button
@@ -151,7 +151,7 @@ export function ConflictModal({ conflict, onClose }: ConflictModalProps) {
             onClick={() => choose('rename')}
             className="w-full min-h-[54px] lg:min-h-[42px] px-4 rounded-xl bg-gradient-to-br from-[#080C10] via-[#0F2432] to-[#143D4D] hover:from-[#0E151C] hover:via-[#143042] hover:to-[#1A4E61] border border-cyan-400/35 text-cyan-50 text-sm lg:text-xs font-medium transition-all"
           >
-            Сохранить под новым именем
+            Keep both (rename)
           </button>
           <button
             type="button"
@@ -159,7 +159,7 @@ export function ConflictModal({ conflict, onClose }: ConflictModalProps) {
             onClick={() => choose('skip')}
             className="w-full min-h-[54px] lg:min-h-[42px] px-4 rounded-xl bg-gradient-to-br from-[#090E14] to-[#121E28] hover:from-[#101822] hover:to-[#192937] border border-cyan-400/15 text-slate-200 text-sm lg:text-xs font-medium transition-all"
           >
-            Пропустить
+            Skip
           </button>
         </div>
       </div>
@@ -262,7 +262,7 @@ export function FolderPickerModal({
               }`}
             >
               <HardDrive className="w-5 h-5 lg:w-4 lg:h-4 text-cyan-400 shrink-0" />
-              <span>Мои файлы (корень)</span>
+              <span>My Files (Root)</span>
             </button>
             {tree.map((node) => renderNode(node, 1))}
           </div>
@@ -273,7 +273,7 @@ export function FolderPickerModal({
               onClick={onClose}
               className="min-h-[52px] lg:min-h-[40px] px-5 lg:px-4 py-2 rounded-xl lg:rounded-lg text-sm lg:text-xs font-medium text-slate-300 bg-gradient-to-br from-[#090E14] to-[#121E28] hover:from-[#101822] hover:to-[#192937] border border-cyan-400/15 transition-all"
             >
-              Отмена
+              Cancel
             </button>
             <button
               type="button"
@@ -281,7 +281,7 @@ export function FolderPickerModal({
               onClick={handleConfirm}
               className="min-h-[52px] lg:min-h-[40px] px-5 lg:px-4 py-2 rounded-xl lg:rounded-lg text-sm lg:text-xs font-medium text-cyan-50 bg-gradient-to-br from-[#080C10] via-[#0F2432] to-[#143D4D] hover:from-[#0E151C] hover:via-[#143042] hover:to-[#1A4E61] border border-cyan-400/35 disabled:opacity-50 transition-all"
             >
-              {busy ? 'Выполнение...' : mode === 'move' ? 'Переместить сюда' : 'Копировать сюда'}
+              {busy ? 'Processing...' : mode === 'move' ? 'Move here' : 'Copy here'}
             </button>
           </div>
         </div>
@@ -298,13 +298,13 @@ interface FileInfoModalProps {
 
 export function FileInfoModal({ item, breadcrumbs, onClose }: FileInfoModalProps) {
   if (!item) return null;
-  const pathString = breadcrumbs.map((b) => b.name).join(' / ') || 'Мои файлы';
+  const pathString = breadcrumbs.map((b) => b.name).join(' / ') || 'My Files';
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-teal-blue-surface border border-cyan-400/20 rounded-2xl shadow-2xl overflow-hidden">
         <div className="px-5 py-4 border-b border-cyan-400/12 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-slate-100">Свойства</h2>
+          <h2 className="text-base font-semibold text-slate-100">Properties</h2>
           <button
             type="button"
             onClick={onClose}
@@ -315,31 +315,31 @@ export function FileInfoModal({ item, breadcrumbs, onClose }: FileInfoModalProps
         </div>
         <div className="p-5 space-y-3 text-sm">
           <div className="grid grid-cols-[120px_1fr] gap-y-2.5 gap-x-3 text-xs">
-            <span className="text-slate-400">Имя</span>
+            <span className="text-slate-400">Name</span>
             <span className="text-slate-100 font-medium break-all">{item.name}</span>
 
-            <span className="text-slate-400">Тип</span>
+            <span className="text-slate-400">Type</span>
             <span className="text-slate-200">{getHumanTypeLabel(item)}</span>
 
             {item.itemType === 'file' && (
               <>
-                <span className="text-slate-400">MIME-тип</span>
+                <span className="text-slate-400">MIME Type</span>
                 <span className="text-slate-300 font-mono">{(item as FileItem).mimeType}</span>
 
-                <span className="text-slate-400">Размер</span>
+                <span className="text-slate-400">Size</span>
                 <span className="text-slate-200 font-mono tabular-nums">
-                  {formatBytes((item as FileItem).size)} ({(item as FileItem).size.toLocaleString('ru-RU')} Б)
+                  {formatBytes((item as FileItem).size)} ({(item as FileItem).size.toLocaleString('en-US')} B)
                 </span>
               </>
             )}
 
-            <span className="text-slate-400">Расположение</span>
+            <span className="text-slate-400">Location</span>
             <span className="text-slate-300 break-words">{pathString}</span>
 
-            <span className="text-slate-400">Создан</span>
+            <span className="text-slate-400">Created</span>
             <span className="text-slate-300 font-mono tabular-nums">{formatDateTime(item.createdAt)}</span>
 
-            <span className="text-slate-400">Изменён</span>
+            <span className="text-slate-400">Modified</span>
             <span className="text-slate-300 font-mono tabular-nums">{formatDateTime(item.updatedAt)}</span>
           </div>
 
@@ -349,7 +349,7 @@ export function FileInfoModal({ item, breadcrumbs, onClose }: FileInfoModalProps
               onClick={onClose}
               className="min-h-[52px] lg:min-h-[40px] px-5 lg:px-4 py-2 rounded-xl lg:rounded-lg text-sm lg:text-xs font-medium text-cyan-50 bg-gradient-to-br from-[#080C10] via-[#0F2432] to-[#143D4D] hover:from-[#0E151C] hover:via-[#143042] hover:to-[#1A4E61] border border-cyan-400/35 transition-all"
             >
-              Закрыть
+              Close
             </button>
           </div>
         </div>
@@ -401,7 +401,7 @@ export function ConfirmModal({
             onClick={onClose}
             className="min-h-[52px] lg:min-h-[40px] px-5 lg:px-4 py-2 rounded-xl lg:rounded-lg text-sm lg:text-xs font-medium text-slate-300 bg-gradient-to-br from-[#090E14] to-[#121E28] hover:from-[#101822] hover:to-[#192937] border border-cyan-400/15 transition-all"
           >
-            Отмена
+            Cancel
           </button>
           <button
             type="button"
@@ -413,7 +413,7 @@ export function ConfirmModal({
                 : 'bg-gradient-to-br from-[#080C10] via-[#0F2432] to-[#143D4D] hover:from-[#0E151C] hover:via-[#143042] hover:to-[#1A4E61] border border-cyan-400/35 text-cyan-50'
             }`}
           >
-            {busy ? 'Выполнение...' : confirmLabel}
+            {busy ? 'Processing...' : confirmLabel}
           </button>
         </div>
       </div>

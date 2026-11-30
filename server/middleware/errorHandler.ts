@@ -17,13 +17,13 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     if (err.code === 'LIMIT_FILE_SIZE') {
       const maxMb = Math.round(MAX_UPLOAD_SIZE_BYTES / (1024 * 1024));
       res.status(413).json({
-        error: `Файл превышает максимально допустимый размер (${maxMb} МБ)`,
+        error: `File exceeds maximum allowed size (${maxMb} MB)`,
         code: 'FILE_TOO_LARGE',
       });
       return;
     }
     res.status(400).json({
-      error: `Ошибка загрузки файла: ${err.message}`,
+      error: `File upload error: ${err.message}`,
       code: 'UPLOAD_ERROR',
     });
     return;
@@ -31,22 +31,22 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
 
   if (err instanceof Error) {
     if (
-      err.message.includes('Имя не может быть пустым') ||
-      err.message.includes('Некорректное имя')
+      err.message.includes('Name cannot be empty') ||
+      err.message.includes('Invalid item name')
     ) {
       res.status(400).json({ error: err.message, code: 'VALIDATION_ERROR' });
       return;
     }
     console.error('Unhandled server error:', err);
     res.status(500).json({
-      error: 'Внутренняя ошибка сервера',
+      error: 'Internal server error',
       code: 'INTERNAL_ERROR',
     });
     return;
   }
 
   res.status(500).json({
-    error: 'Неизвестная ошибка сервера',
+    error: 'Unknown server error',
     code: 'INTERNAL_ERROR',
   });
 }

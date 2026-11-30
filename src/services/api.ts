@@ -40,7 +40,7 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(
       res.status,
       payload?.code || 'REQUEST_FAILED',
-      payload?.error || `Ошибка сервера (${res.status})`,
+      payload?.error || `Server error (${res.status})`,
       payload?.details
     );
   }
@@ -165,19 +165,112 @@ export async function deleteFile(id: string): Promise<void> {
   await requestJson(`/api/files/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
-export function uploadFileWithProgress(params: {
+const MIME_EXT_MAP: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/jpg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+  'image/heic': '.heic',
+  'image/heif': '.heif',
+  'video/mp4': '.mp4',
+  'video/webm': '.webm',
+  'video/quicktime': '.mov',
+  'audio/mpeg': '.mp3',
+  'audio/wav': '.wav',
+  'audio/ogg': '.ogg',
+  'audio/mp4': '.m4a',
+  'application/pdf': '.pdf',
+  'text/plain': '.txt',
+  'application/zip': '.zip',
+};
+
+function resolveSafeUploadFileName(file: File): string {
+  const raw = (file.name || '').trim();
+  if (raw && raw.toLowerCase() !== 'blob') {
+    return raw;
+  }
+  const mime = (file.type || '').toLowerCase().split(';')[0].trim();
+  const ext = MIME_EXT_MAP[mime] || '';
+  return `file-${Date.now()}${ext}`;
+}
+
+const MAX_BUFFER_MATERIALIZE_BYTES = 50 * 1024 * 1024;
+
+async function materializeUploadBlob(file: File): Promise<Blob> {
+  if (file.size <= MAX_BUFFER_MATERIALIZE_BYTES) {
+    try {
+      const buffer = await file.arrayBuffer();
+      return new Blob([buffer], {
+        type: file.type || 'application/octet-stream',
+      });
+    } catch {
+      // Fallback to original File if arrayBuffer read fails
+    }
+  }
+  return file;
+}
+
+function buildUploadFormData(
+  params: {
+    parentId: string | null;
+    conflictMode: ConflictMode;
+    shareToken?: string;
+  },
+  uploadBlob: Blob,
+  safeFileName: string
+): FormData {
+  const formData = new FormData();
+  if (params.shareToken) {
+    if (params.parentId) formData.append('folderId', params.parentId);
+  } else {
+    if (params.parentId) formData.append('parentId', params.parentId);
+  }
+  formData.append('conflictMode', params.conflictMode);
+  formData.append('fileName', safeFileName);
+  formData.append('file', uploadBlob, safeFileName);
+  return formData;
+}
+
+async function uploadViaFetchFallback(
+  endpoint: string,
+  formData: FormData,
+  onProgress: (percent: number) => void
+): Promise<FileItem> {
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    body: formData,
+  });
+  const contentType = res.headers.get('content-type') || '';
+  const data = contentType.includes('application/json') ? await res.json() : null;
+  if (!res.ok) {
+    throw new ApiError(
+      res.status,
+      data?.code || 'UPLOAD_FAILED',
+      data?.error || `Upload failed (${res.status})`,
+      data?.details
+    );
+  }
+  onProgress(100);
+  return data as FileItem;
+}
+
+export async function uploadFileWithProgress(params: {
   file: File;
   parentId: string | null;
   conflictMode: ConflictMode;
   onProgress: (percent: number) => void;
   shareToken?: string;
 }): Promise<FileItem> {
+  const endpoint = params.shareToken
+    ? buildApiUrl(`/api/shares/${encodeURIComponent(params.shareToken)}/upload`)
+    : buildApiUrl('/api/files/upload');
+
+  const safeFileName = resolveSafeUploadFileName(params.file);
+  const uploadBlob = await materializeUploadBlob(params.file);
+
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    const endpoint = params.shareToken
-      ? buildApiUrl(`/api/shares/${encodeURIComponent(params.shareToken)}/upload`)
-      : buildApiUrl('/api/files/upload');
-
     xhr.open('POST', endpoint, true);
 
     xhr.upload.onprogress = (event) => {
@@ -198,30 +291,31 @@ export function uploadFileWithProgress(params: {
             new ApiError(
               xhr.status,
               data?.code || 'UPLOAD_FAILED',
-              data?.error || `Ошибка загрузки (${xhr.status})`,
+              data?.error || `Upload failed (${xhr.status})`,
               data?.details
             )
           );
         }
       } catch {
-        reject(new ApiError(xhr.status, 'PARSE_ERROR', 'Некорректный ответ сервера'));
+        reject(new ApiError(xhr.status, 'PARSE_ERROR', 'Invalid server response'));
       }
     };
 
-    xhr.onerror = () => {
-      reject(new ApiError(0, 'NETWORK_ERROR', 'Сетевая ошибка при загрузке файла'));
+    xhr.onerror = async () => {
+      try {
+        const fallbackData = buildUploadFormData(params, uploadBlob, safeFileName);
+        const result = await uploadViaFetchFallback(endpoint, fallbackData, params.onProgress);
+        resolve(result);
+      } catch (err) {
+        if (err instanceof ApiError) {
+          reject(err);
+        } else {
+          reject(new ApiError(0, 'NETWORK_ERROR', 'Network error while uploading file'));
+        }
+      }
     };
 
-    const formData = new FormData();
-    if (params.shareToken) {
-      if (params.parentId) formData.append('folderId', params.parentId);
-    } else {
-      if (params.parentId) formData.append('parentId', params.parentId);
-    }
-    formData.append('conflictMode', params.conflictMode);
-    formData.append('fileName', params.file.name);
-    formData.append('file', params.file, params.file.name);
-
+    const formData = buildUploadFormData(params, uploadBlob, safeFileName);
     xhr.send(formData);
   });
 }
@@ -249,7 +343,7 @@ export async function downloadSelectionZip(folderIds: string[], fileIds: string[
 
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new ApiError(res.status, err?.code || 'ZIP_ERROR', err?.error || 'Не удалось создать архив');
+    throw new ApiError(res.status, err?.code || 'ZIP_ERROR', err?.error || 'Failed to create archive');
   }
 
   const blob = await res.blob();
