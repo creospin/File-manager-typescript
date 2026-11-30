@@ -22,7 +22,6 @@ import {
 } from './components/file-explorer/ExplorerModals';
 import { ExplorerItemsView, makeItemKey } from './components/file-explorer/ExplorerItemsView';
 import { ExplorerToolbar } from './components/file-explorer/ExplorerToolbar';
-import { MobileBottomNav } from './components/file-explorer/MobileBottomNav';
 import { SecondaryPane } from './components/file-explorer/SecondaryPane';
 import { SharedLinksView } from './components/file-explorer/SharedLinksView';
 import { FilePreviewModal } from './components/file-preview/FilePreviewModal';
@@ -774,7 +773,7 @@ export default function App() {
           onSelectFolder={(fId) => navigateTo('my-files', fId)}
         />
 
-        <div className="flex-1 min-w-0 flex flex-col h-full pb-[76px] lg:pb-0">
+        <div className="flex-1 min-w-0 flex flex-col h-full">
           <ExplorerToolbar
             section={section}
             sectionTitle={sectionTitles[section]}
@@ -892,14 +891,6 @@ export default function App() {
             )}
           </div>
         </div>
-
-        <MobileBottomNav
-          activeSection={section}
-          onSelectSection={(sec) => {
-            setSearchQuery('');
-            navigateTo(sec, sec === 'my-files' ? currentFolderId : null);
-          }}
-        />
       </div>
 
       {/* Off-screen multi-file picker compatible with Android WebView & mobile browsers */}

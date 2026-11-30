@@ -12,7 +12,7 @@ export function UploadTray({ tasks, onClearFinished }: UploadTrayProps) {
   const activeCount = tasks.filter((t) => t.status === 'uploading' || t.status === 'queued').length;
 
   return (
-    <div className="fixed bottom-[86px] lg:bottom-5 right-4 z-40 w-[min(360px,calc(100vw-2rem))] bg-teal-blue-surface border border-cyan-400/20 rounded-2xl shadow-2xl overflow-hidden">
+    <div className="fixed bottom-5 right-4 z-40 w-[min(360px,calc(100vw-2rem))] bg-teal-blue-surface border border-cyan-400/20 rounded-2xl shadow-2xl overflow-hidden">
       <div className="px-4 py-2.5 border-b border-cyan-400/12 flex items-center justify-between">
         <span className="text-xs font-semibold text-slate-100">
           {activeCount > 0 ? `Uploading files (${activeCount})` : `Uploads completed (${tasks.length})`}
