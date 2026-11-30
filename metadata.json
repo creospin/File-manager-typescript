@@ -1,0 +1,6 @@
+{
+  "name": "Файловый проводник",
+  "description": "Полнофункциональный файловый проводник и файлообменник с реальным серверным хранилищем, предпросмотром и поддержкой Android.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,78 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --bg-canvas: #091118;
+    --bg-surface: #0F1A22;
+    --bg-elevated: #14222C;
+    --border-hairline: rgba(56, 189, 248, 0.14);
+  }
+
+  html,
+  body {
+    font-family: var(--font-sans);
+    background:
+      radial-gradient(ellipse 85% 45% at 50% -10%, rgba(20, 184, 166, 0.12), transparent 70%),
+      radial-gradient(ellipse 60% 40% at 90% 100%, rgba(37, 99, 235, 0.1), transparent 70%),
+      linear-gradient(180deg, #091118 0%, #0B151E 55%, #09121A 100%);
+    background-color: var(--bg-canvas);
+    color: #e6edf3;
+    overscroll-behavior-y: contain;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.bg-teal-blue-canvas {
+  background:
+    radial-gradient(ellipse 80% 45% at 25% 0%, rgba(20, 184, 166, 0.1), transparent 65%),
+    radial-gradient(ellipse 70% 45% at 85% 15%, rgba(37, 99, 235, 0.09), transparent 65%),
+    linear-gradient(180deg, #091118 0%, #0C1720 100%);
+}
+
+.bg-teal-blue-surface {
+  background: linear-gradient(180deg, rgba(17, 30, 40, 0.94) 0%, rgba(12, 22, 30, 0.96) 100%);
+}
+
+.btn-teal-blue {
+  background: linear-gradient(135deg, #0d9488 0%, #0891b2 50%, #2563eb 100%);
+}
+
+.btn-teal-blue:hover {
+  background: linear-gradient(135deg, #14b8a6 0%, #06b6d4 50%, #3b82f6 100%);
+}
+
+/* Subtle dark scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(94, 234, 212, 0.18);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.34);
+}
+
+/* Prevent accidental text selection during long press on mobile or Shift-click range select */
+.select-none-touch {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
